@@ -6,6 +6,8 @@
 
 ### 🌐 [umbralut.com](https://umbralut.com)
 
+[Open Umbra Studio](https://umbralut.com/studio/) · [Looks from the community](https://umbralut.com/community/)
+
 Film looks for the original Sony a7, applied inside the camera. You press the shutter, and the JPEG on the card already has the colours of Kodak Gold 200, Portra 400 or a look you made yourself.
 
 umbraLUT is three free programs that work together:
@@ -27,11 +29,13 @@ Portra 400, Ektachrome E100 and CineStill 50D are based on [published film measu
 
 ## Try it in two minutes, without a camera
 
+Open [Umbra Studio on umbralut.com](https://umbralut.com/studio/) in Edge or Chrome and drop a photo into it. Or keep your own copy:
+
 1. Download [`Umbra-Studio.html`](Umbra-Studio.html) (the "Download raw file" button on its page).
 2. Open it with Edge or Chrome.
 3. Drop a photo into it.
 
-Your photos stay on your computer. The page works without internet.
+Your photos stay on your computer. Your own copy also works without internet.
 
 ![Umbra Studio with a photo before and after Kodak Gold 200](docs/images/studio.jpg)
 
