@@ -14,12 +14,14 @@ Open an issue before you start on something big, so that nobody works for nothin
 
 ## Changing the code
 
-1. [Building](docs/BUILDING.md) says what you need for each part.
+1. Read [AGENTS.md](AGENTS.md) first. It has the map of the code, the hard limits and the tests, for people and for AI agents. [Building](docs/BUILDING.md) says what you need for each part.
 2. Run `node --test desktop/test/*.test.js` before you send a pull request.
 3. For the camera app, read the [notes about the a7](docs/CAMERA-NOTES.md) first. Say in the pull request whether you ran it on a real camera or only in the simulation.
 4. The colour calculation exists twice, in `engine.js` and on the graphics card in `gpu.js`. After changing one, run `node desktop/test/gpu.js`.
 
 Texts in the programs are short, simple English.
+
+For another camera than the a7, start with [Other cameras](docs/OTHER-CAMERAS.md).
 
 ## What can't go in
 

@@ -21,6 +21,38 @@ umbraLUT is three free programs that work together:
 > [!WARNING]
 > **This is a test version.** The camera app is only for the original **Sony a7 (ILCE-7)**. It can freeze the camera until you take the battery out, so don't use it yet for photos that matter. [How well tested is it?](#how-well-tested-is-it)
 
+## What the camera app does
+
+| | umbraLUT 0.19.1 |
+|---|---|
+| Camera | Original Sony a7 (ILCE-7) only. [What other cameras would need](docs/OTHER-CAMERAS.md) |
+| Photos | JPEG, 6000 x 4000 (size L, 3:2). Other sizes are saved without the look |
+| Modes | **JPEG** with the look, **RAW + JPEG** (look in the JPEG, untouched ARW), **RAW-LUT** (look inside an ARW or DNG, plus a small JPEG) |
+| The look | A real 3D table with 64 x 64 x 128 steps for the camera's own colours, applied to every pixel |
+| Quick shooting | 6 photos in a row, then the next one when a place is free |
+| While shooting | Aperture, shutter speed, ISO, white balance, focus, look menu, photo viewer |
+| Not in it yet | Grain, halation, automatic exposure by the app, zooming into photos, deleting photos |
+
+### How fast it is
+
+Measured on **one** a7 from the app's own logs, with one short series per mode. Another card, scene or look can change the numbers.
+
+| | JPEG | RAW + JPEG | RAW-LUT, DNG |
+|---|---|---|---|
+| Measured in version | 0.19 | 0.18.1 test build | **0.19.1** |
+| Photos in the series | 7 | 8 | 4 |
+| Press to exposure, half press held | 0.04 to 0.12 s | 0.03 to 0.11 s | 0.04 to 0.07 s, once 0.27 s |
+| Ready again, photos 1 to 5 | 0.6 to 0.9 s | 0.6 to 0.9 s | 0.6 to 0.9 s (4 photos) |
+| Ready again after photo 6 | 3.6 s | 4.2 s | 3.9 s (in 0.16) |
+| The look on 24 megapixels | 0.8 to 1.4 s | 1.1 to 2.2 s | 1.4 to 2.7 s |
+| Everything saved, counted from the first photo | 20.5 s for 7 | about 30 s for 8 | 16 s for 4 |
+| Size of a photo | about 4 MB | about 4 + 25 MB | 33.5 MB + 0.3 MB |
+
+- The app is ready about 1.4 to 2 seconds after it starts in JPEG, and about 3.4 seconds in RAW-LUT. The one RAW + JPEG start in these logs took 9 seconds.
+- RAW-LUT as ARW took about 2.2 seconds per file in a test app, against 2.6 for DNG. ARW hasn't been run in 0.19 or 0.19.1 yet.
+- **Photos wait in memory until they are saved.** If the camera freezes or loses power, the waiting ones are lost. Wait for ALL SAVED before you switch off.
+- Battery use and heat haven't been measured.
+
 ## The looks
 
 ![The same landscape without a look and with Kodak Gold 200, Kodak Portra 400, Kodak Ektachrome E100 and CineStill 50D](docs/images/looks.jpg)
@@ -81,6 +113,8 @@ Known problems are listed [in the guide](docs/GUIDE.md#known-problems). If you t
 | [How it works](docs/HOW-IT-WORKS.md) | From two pictures to a photo with the look, and why it is built this way |
 | [Building](docs/BUILDING.md) | Build and test every program yourself |
 | [Notes about the a7](docs/CAMERA-NOTES.md) | What makes this camera freeze, and what is safe |
+| [Other cameras](docs/OTHER-CAMERAS.md) | What only fits the a7, and how to try another Sony camera |
+| [Working on the code](AGENTS.md) | Start here if you want to change something, as a person or as an AI agent |
 | [The look file](docs/LOOK-FILE.md) | The files on the card, byte by byte |
 | [Grain and halation](docs/GRAIN-AND-HALATION.md) | The shared calculation |
 | [Changes](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) | |
