@@ -2,13 +2,11 @@
 
 # umbraLUT
 
-**Real 3D LUTs on the Sony a7, faster and better.**
+**Real 3D LUTs for Sony PlayMemories, faster and better.**
 
 ### 🌐 [umbralut.com](https://umbralut.com)
 
 [Open Umbra Studio](https://umbralut.com/studio/) · [Looks from the community](https://umbralut.com/community/)
-
-Film looks for the original Sony a7, applied inside the camera. You press the shutter, and the JPEG on the card already has the colours of Kodak Gold 200, Portra 400 or a look you made yourself.
 
 umbraLUT is three free programs that work together:
 
@@ -25,7 +23,7 @@ umbraLUT is three free programs that work together:
 
 | | umbraLUT 0.19.1 |
 |---|---|
-| Camera | Original Sony a7 (ILCE-7) only. [What other cameras would need](docs/OTHER-CAMERAS.md) |
+| Camera | The app currently supports only the original Sony a7 (ILCE-7), you can help change that. [What other cameras would need](docs/OTHER-CAMERAS.md) |
 | Photos | JPEG, 6000 x 4000 (size L, 3:2). Other sizes are saved without the look |
 | Modes | **JPEG** with the look, **RAW + JPEG** (look in the JPEG, untouched ARW), **RAW-LUT** (look inside an ARW or DNG, plus a small JPEG) |
 | The look | A real 3D table with 64 x 64 x 128 steps for the camera's own colours, applied to every pixel |
