@@ -19,7 +19,7 @@ umbraLUT is three free programs that work together:
 | **umbraLUT Installer** | One small Windows program that puts the app and the first five looks on the camera. | [web/helper](web/helper) |
 
 > [!WARNING]
-> **This is a test version.** The camera app is only for the original **Sony a7 (ILCE-7)**. It can freeze the camera until you take the battery out, so don't use it yet for photos that matter. [How well tested is it?](#how-well-tested-is-it)
+> The camera app is only for the original **Sony a7 (ILCE-7)**, and you use it at your own risk. So far it has run on one a7. If the camera freezes, only taking the battery out helps, and photos that weren't saved yet are lost. [How well tested is it?](#how-well-tested-is-it)
 
 ## What the camera app does
 
@@ -39,7 +39,7 @@ Measured on **one** a7 from the app's own logs, with one short series per mode. 
 
 | | JPEG | RAW + JPEG | RAW-LUT, DNG |
 |---|---|---|---|
-| Measured in version | 0.19 | 0.18.1 test build | **0.19.1** |
+| Measured in version | 0.19 | 0.18.1, not published | **0.19.1** |
 | Photos in the series | 7 | 8 | 4 |
 | Press to exposure, half press held | 0.04 to 0.12 s | 0.03 to 0.11 s | 0.04 to 0.07 s, once 0.27 s |
 | Ready again, photos 1 to 5 | 0.6 to 0.9 s | 0.6 to 0.9 s | 0.6 to 0.9 s (4 photos) |

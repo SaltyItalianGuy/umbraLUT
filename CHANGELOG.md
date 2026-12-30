@@ -1,6 +1,6 @@
 # Changes
 
-All versions so far are test versions. The camera app gives them their number.
+The camera app gives the versions their number.
 
 ## 0.19.1
 

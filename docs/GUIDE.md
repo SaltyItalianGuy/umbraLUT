@@ -12,7 +12,7 @@
 ## Before you start
 
 - Only the original **Sony a7 (ILCE-7)** works. The installer refuses every other model.
-- It is a test version. Don't use it yet for photos that matter.
+- You use it at your own risk. It has run on one a7 so far, and a freeze can cost the photos that weren't saved yet. Try it at home before you take photos you can't repeat.
 - The app is a normal camera app. It doesn't change the camera's firmware.
 - In Sony's own menu, set JPEG to size **L** and **3:2**. Other sizes are saved without the look.
 - Set **Live View Display** to **Setting Effect ON** if you want to see the look before the photo. With Setting Effect OFF the app leaves the look off the live view, because that froze the a7. Your photos get it either way.
