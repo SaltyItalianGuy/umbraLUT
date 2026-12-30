@@ -62,7 +62,7 @@ class AlderStudioElement extends HTMLElement {
 
     // ---- The camera app: a small Windows program does it, after everything it does has been explained ----
     const helper = document.createElement('dialog'), heavy = HELPER ? Math.round(HELPER.size / 1e6) : 0; helper.id = 'helper'; helper.setAttribute('aria-labelledby', 'helperTitle')
-    helper.innerHTML = `<form method="dialog"><h1 id="helperTitle"></h1>${this.hasAttribute('test') ? '<p id="helperTest">Test version, only for the original Sony A7 (ILCE-7). This installer has not been tried on a real camera yet.</p>' : ''}<p id="helperText"></p><ol id="helperSteps"></ol><p id="helperMsg" role="status"></p>
+    helper.innerHTML = `<form method="dialog"><h1 id="helperTitle"></h1>${this.hasAttribute('test') ? '<p id="helperTest">Only for the original Sony A7 (ILCE-7). This installer has not been tried on a real camera yet.</p>' : ''}<p id="helperText"></p><ol id="helperSteps"></ol><p id="helperMsg" role="status"></p>
       <details id="helperMore"><summary>About this program</summary><p>It is one file of ${heavy} MB, made for this page, and comes from the umbraLUT releases on GitHub. It holds the umbraLUT camera app and Sony-PMCA-RE by ma1co (MIT licence), which does the installing. All licences are inside it. It needs no administrator rights. It downloads the starter looks from GitHub, about 23 MB, only when the card has none. While it works it unpacks some files into Windows’ temporary folder, and deletes them again.</p><p>To check that you got the right file, compare its SHA-256: <code></code></p></details>
       <div class="row"><button value="close" id="helperClose">Cancel</button><button type="button" id="helperDone" hidden>The app is on the camera</button><button type="button" class="main" id="helperGo">Download the program</button></div></form>`
     page.append(helper)
@@ -134,7 +134,7 @@ class AlderStudioElement extends HTMLElement {
     const about = document.createElement('dialog'); about.id = 'aboutWeb'; about.setAttribute('aria-labelledby', 'aboutTitle')
     about.innerHTML = `<form method="dialog"><h1 id="aboutTitle">Umbra Studio in your browser</h1>
       <p>Your photos and looks stay on this computer. This page sends nothing anywhere.</p>
-      ${this.hasAttribute('test') ? '<p id="aboutTest">This is a test version. The camera app is only for the original Sony A7 (ILCE-7), and it can freeze, so do not use it for photos that matter yet. The installer has not been tried on a real camera yet.</p>' : ''}
+      ${this.hasAttribute('test') ? '<p id="aboutTest">The camera app is only for the original Sony A7 (ILCE-7). You use it at your own risk: if the camera freezes, only taking the battery out helps, and photos that were not saved yet are lost. The installer has not been tried on a real camera yet.</p>' : ''}
       <h2>Not possible in this browser</h2><ul id="aboutNot"></ul>
       <h2>Credits</h2><p>Kodak Portra 400, Kodak Ektachrome E100 and CineStill 50D are based on film measurements by Paulo Cunha Martins - Alchemy Color (Athanor 2027), <a href="https://github.com/alchemy-color/athanor" target="_blank" rel="noopener">github.com/alchemy-color/athanor</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Changed: the measured densities were converted to positive colours, and a colour table was calculated from them. Looks made from them stay under that licence.</p>
       <p>Umbra Studio is free software under the GNU General Public License, version 3, without any warranty. <a href="${SOURCE}" target="_blank" rel="noopener">Source code and licences</a></p>
@@ -148,7 +148,7 @@ class AlderStudioElement extends HTMLElement {
       const item = document.createElement('div'); item.innerHTML = `<b>Umbra Studio for Windows</b><small>A program, runs without installing${size ? ', ' + size : ''}</small>`; item.append(get('winGet', 'Download')); $('installPanel').append(item)
     }
     const open = document.createElement('button'); open.id = 'aboutOpen'; open.textContent = 'About'; $('tutorial').after(open)
-    if (this.hasAttribute('test')) { const t = document.createElement('span'); t.id = 'testNote'; t.textContent = 'Test version, for the original Sony A7'; open.after(t) }
+    if (this.hasAttribute('test')) { const t = document.createElement('span'); t.id = 'testNote'; t.textContent = 'For the original Sony A7'; open.after(t) }
     open.onclick = async () => {
       const not = [`Ejecting the camera. ${web.helper && windows ? 'The small installer program can, or Windows itself.' : files ? 'Do that in Windows or on your Mac.' : ''}`, web.helper ? windows ? 'Installing the camera app by itself. It needs a small program that you download, and the page explains every step first.' : 'Installing the camera app. That needs a computer with Windows for now.' : CAMERA_TEXT]
       if (!files) not.unshift('Copying looks to the card by itself. Use the .zip in the camera panel, or open this page in Chrome or Edge on a computer.')
