@@ -1,0 +1,28 @@
+name: Camera report
+description: How it went on a real Sony a7, good or bad
+labels: [camera]
+body:
+  - type: dropdown
+    id: result
+    attributes:
+      label: How did it go?
+      options: [Everything worked, Something was wrong, The camera froze]
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes: {label: Version of the camera app, description: "Fn, About umbraLUT", placeholder: 0.19.1}
+    validations: {required: true}
+  - type: input
+    id: firmware
+    attributes: {label: Firmware of the camera, description: "MENU, Setup, Version"}
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Shooting mode
+      options: [JPEG, RAW + JPEG, RAW-LUT with ARW, RAW-LUT with DNG, It was not about shooting]
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you do, and what happened?
+      description: How many photos, how quickly, and what stood on the screen. RAW files contain your camera's serial number, so don't attach them here.
+    validations: {required: true}

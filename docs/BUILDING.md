@@ -1,0 +1,99 @@
+# Building
+
+Everything is built on Windows with PowerShell. The parts are separate, so you only need the tools for the one you change.
+
+| Part | You need |
+|---|---|
+| Umbra Studio in the browser | Node.js 22 or newer |
+| Umbra Studio for Windows, installer | Node.js, Windows 10 or 11, Python 3.12 (64 bit), a finished camera app |
+| Camera app | JDK 17, Python 3, Android build tools 34.0.0, Android platform 10, NDK r16b |
+
+## Tests without building anything
+
+```powershell
+node --test desktop/test/*.test.js
+```
+
+They check the colour calculation, the file formats and the starter looks. They also run on Mac and Linux, and on GitHub for every change.
+
+## Camera app
+
+1. Copy `android.jar` of Android platform 10 to `camera-app/api10.jar`.
+2. Build the fast loop, then the app. The second step also makes the two files for the image chip and runs the tests.
+
+```powershell
+./camera-app/CalProbe/native.ps1 -Ndk C:\path\to\android-ndk-r16b
+```
+
+```powershell
+./camera-app/AlderApp/build.ps1
+```
+
+The app is then `camera-app/AlderApp/build/release/Alder.apk`. `-Simulation` makes a version with a pretend camera for the Android 2.3.3 emulator.
+
+It is signed with Android's usual debug key. `-Keystore`, `-Alias` and `-Password` choose another one. **Your build cannot replace an installed original.** Remove that one first, or better, use your own package name.
+
+> [!CAUTION]
+> A changed app can freeze the camera until the battery is taken out. Read the [notes about the a7](CAMERA-NOTES.md) before you change anything about shooting, saving or memory.
+
+`camera-app/AlderApp/raw/FRONT.BIN` is the pattern for the RAW files the app writes: the front of an a7 RAW with grey pictures, without dates or a serial number. `neutral.py` next to it makes one from your own RAW.
+
+## Umbra Studio for Windows
+
+1. Make a Python environment for the installer part:
+
+```powershell
+py -3.12 -m venv .venv
+```
+
+```powershell
+.venv\Scripts\python -m pip install -r desktop/installer/requirements.txt
+```
+
+2. Build it with a finished camera app inside:
+
+```powershell
+./desktop/build.ps1 -Apk C:\path\to\umbraLUT-A7-v0.19.1.apk
+```
+
+The result is `desktop/dist/Umbra Studio.exe`. With `-NoInstaller` it needs neither Python nor the camera app, and cannot install it.
+
+## The small installer
+
+After Umbra Studio, because it uses its parts:
+
+```powershell
+./web/helper/build.ps1 -Apk C:\path\to\umbraLUT-A7-v0.19.1.apk
+```
+
+This makes `web/dist/umbraLUT-Installer.exe` and the starter looks in `web/dist/umbraLUT-looks`. Looks in a folder of that name next to the program are used first. Otherwise it fetches them from the address in [web/helper/Downloads.cs](../web/helper/Downloads.cs), the only place with an address. **Change it in your own version.**
+
+## Umbra Studio as one HTML file
+
+Last, because it holds the size and checksum of the installer:
+
+```powershell
+node web/build.js
+```
+
+It makes `Umbra-Studio.html` in the main folder.
+
+## Tests with windows
+
+They use Edge without sound, with their own profile, library and pretend card, never your real ones.
+
+| Command | What it tests |
+|---|---|
+| `node web/test/page.js photo.jpg folder file` | The HTML file. Instead of `file` also `site`, `zip`, `ald`, `get`, `mac` |
+| `node web/test/cards.js looks "desktop/dist/Umbra Studio.exe"` | Browser and Windows program write the same files |
+| `node desktop/test/gpu.js` | Graphics card and processor calculate the same |
+| `node web/test/helper.js folder` | The installer with a pretend camera, after `web/helper/build.ps1 -Test` |
+
+> [!CAUTION]
+> Never run `desktop/installer/install.py` or the normal installer as a test. They act on whatever camera is connected.
+
+## A release
+
+1. Build in this order: camera app, Umbra Studio, installer, HTML file.
+2. Set the release in `web/helper/Downloads.cs` before building the installer.
+3. Upload the programs, the `.bin` files from `umbraLUT-looks`, and `SHA256SUMS.txt`. Installers that are already out there ask for their own release, so leave old ones online.

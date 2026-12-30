@@ -1,0 +1,7 @@
+# For desktop/installer/pack.py, with Python 3.12 for Windows (64 bit)
+comtypes==1.5.1
+ecdsa==0.19.2
+pycryptodomex==3.24.2
+pywin32==312
+six==1.17.0
+tlslite-ng==0.8.2

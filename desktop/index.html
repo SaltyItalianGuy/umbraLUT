@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Umbra Studio</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%232b2b2b'/><path d='M7 23 12 9M14 23l5-14M21 23l5-14' stroke='%23fff' stroke-width='3'/></svg>">
+<link rel="stylesheet" href="style.css">
+<header>
+  <strong id="brand"></strong>
+  <button id="undo" title="Ctrl+Z">Undo</button>
+  <button id="tutorial">Tutorial</button>
+  <button id="installMenu" popovertarget="installPanel" hidden>Install<i id="installMark" hidden></i></button>
+  <button id="cardButton" popovertarget="cardPanel"><i id="cardDot"></i><span id="cardText" role="status">Looking for the camera</span></button>
+  <button id="eject" hidden><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1 13 8H1zM1 10.5h12V13H1z"/></svg><span></span></button>
+</header>
+<div id="cardPanel" popover>
+  <h2>Camera sync</h2>
+  <label class="check"><input type="checkbox" id="auto"> Sync by itself when the camera or its card is connected</label>
+  <p id="cardHelp"></p>
+  <div id="cardList"></div>
+  <div id="menuPicture"><canvas width="428" height="239" aria-hidden="true"></canvas><div><b>Picture in the camera’s look menu</b><small id="sampleName"></small><button id="sampleOpen">Change picture</button></div></div>
+</div>
+<div id="installPanel" popover>
+  <h2>Install</h2>
+  <div id="cameraApp" hidden><b>umbraLUT on the camera</b><small id="appInfo"></small><button id="appOpen"></button></div>
+</div>
+<div id="moved" role="status" hidden></div>
+<main>
+  <div id="left">
+  <section id="stage" aria-label="Photo">
+    <div id="bar">
+      <div class="seg" id="views" role="group" aria-label="View">
+        <button data-view="one">Photo</button><button data-view="split">Before and after</button><button data-view="side">Side by side</button><button data-view="live">Live view</button>
+      </div>
+      <button id="zoom" aria-pressed="false" title="Scroll over the picture to zoom. Z switches to 100% and back.">100%</button>
+      <p id="hint"></p>
+    </div>
+    <div id="panes">
+      <figure id="a"><div class="holder"><canvas></canvas></div><figcaption></figcaption></figure>
+      <figure id="b"><div class="holder"><canvas></canvas></div><figcaption></figcaption></figure>
+    </div>
+    <div id="empty"><h1>Add a photo to see your looks on it</h1><p>Use a plain photo from your camera. To copy a look from another picture, also add that picture of the same scene as the final image.</p><button class="main" id="emptyAdd">Add photo</button></div>
+    <div id="welcome" hidden><h1>Have you used Umbra Studio before?</h1><p>If not, a short tutorial shows you around in five steps.</p><div class="row"><button id="known">Yes, start working</button><button id="newHere">No, show me around</button></div></div>
+    <div id="busy" hidden role="status"></div>
+    <div id="toast" role="alert" hidden><span></span><button id="toastUndo">Undo</button></div>
+  </section>
+<footer id="looks">
+  <div id="strip" role="listbox" aria-label="Looks" aria-orientation="horizontal"></div>
+  <p id="line"><b></b> <span></span></p>
+  <div id="stripButtons"><button id="fresh">New look</button><button id="import">Import</button><button id="fold" aria-controls="strip"><span></span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5 6 6l4.5-4.5"/></svg></button></div>
+</footer>
+  </div>
+  <div id="side">
+  <section id="boxes" aria-label="Install" hidden>
+    <div><span>Install</span><button id="boxesAway" title="Hide" aria-label="Hide this">×</button></div>
+    <div id="boxRow"><button class="box" id="firstInstall" hidden><svg viewBox="0 0 24 18" aria-hidden="true"><path d="M1.5 4.5h5l2-3h7l2 3h5v12h-21z"/><circle cx="12" cy="10" r="3.8"/></svg><b>Camera app</b><small></small></button></div>
+  </section>
+  <aside id="panel" aria-label="Selected look">
+    <div class="group" id="about">
+      <input id="name" maxlength="31" aria-label="Look name" spellcheck="false">
+      <p id="from"></p>
+      <label class="check"><input type="checkbox" id="keep"> <span>Keep on the camera <small id="slot"></small></span></label>
+      <label class="check" id="wbCheck"><input type="checkbox" id="fixWb" aria-describedby="wbInfo"> Fixed white balance on the camera</label>
+      <div id="wbRow" hidden>
+        <label class="slide"><span>Temperature</span><output id="kelvinOut"></output><input type="range" id="kelvin" min="2500" max="9900" step="100"></label>
+        <div class="seg" role="group" aria-label="Quick choices"><button data-kelvin="5500">Daylight film</button><button data-kelvin="3200">Tungsten film</button></div>
+        <p id="wbOff" class="warn" hidden>This look is not kept on the camera, so the camera won’t get this white balance. Tick “Keep on the camera” above.</p>
+        <p id="wbInfo">The camera uses this while the look is chosen. Needs umbraLUT 0.14 or newer. You won’t see it in this photo, because its white balance is already fixed in the JPEG.</p>
+      </div>
+      <div id="editorRow"><label for="editor">RAW program</label><select id="editor" aria-describedby="editorInfo"></select></div>
+      <p id="editorInfo"></p>
+      <button id="preferOpen">Change preferred program</button>
+      <div class="pair four"><button id="copy">Save as new</button><button id="rename">Rename</button><button id="export">Export</button><button id="remove">Delete</button></div>
+    </div>
+    <div class="group">
+      <h2>Photos</h2>
+      <div class="wells">
+        <button class="well" id="srcWell"><canvas width="248" height="164"></canvas><b>Plain photo</b><small>Choose or drop</small></button>
+        <button class="well" id="tgtWell"><canvas width="248" height="164"></canvas><b>Final image</b><small>To copy its look</small></button>
+      </div>
+      <p id="matchInfo" role="status"></p>
+      <div class="pair" id="matching" hidden><button id="lineup">Adjust corners</button><button id="again">Line up again</button></div>
+      <div id="logRow" hidden><label class="check"><input type="checkbox" id="adapt"> Adapt to normal photos</label><p id="logInfo"></p></div>
+      <label class="slide" id="amountRow"><span>LUT strength</span><output></output><input type="range" id="amount" min="0" max="100" value="100"></label>
+    </div>
+  </aside>
+  </div>
+</main>
+<svg id="tourRing" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" hidden><path d="M2 1.2C35 .2 70 .4 98.6 1c1 18 .9 74 .4 98C68 99.8 28 99.7 1.2 98.8.4 70 .5 26 1 1.8 14 .8 32 .9 50 1.1"/></svg>
+<section id="tour" role="dialog" aria-labelledby="tourTitle" aria-describedby="tourText" hidden>
+  <h2 id="tourTitle" tabindex="-1"></h2>
+  <p id="tourText"></p>
+  <div class="row"><small id="tourCount"></small><button id="tourSkip">Skip tutorial</button><button id="tourBack">Back</button><button class="main" id="tourNext"></button></div>
+</section>
+<dialog id="exporter">
+  <form method="dialog">
+    <h1 id="exportTitle"></h1>
+    <p>Looks marked “Keep on the camera” reach the card by themselves. Use these to take a look somewhere else.</p>
+    <button type="button" class="choice" id="savePhoto"><b>This photo with the look</b><small>.jpg at full size, as the camera would save it</small></button>
+    <button type="button" class="choice" id="saveCube"><b>LUT for other apps</b><small>.cube, for Lightroom, Photoshop, Resolve and similar</small></button>
+    <label class="under" for="cubeSteps">Steps in that LUT<select id="cubeSteps"><option value="33">33, opens everywhere</option><option value="65" selected>65, more precise</option><option value="129">129, most precise, large file</option></select></label>
+    <p id="cubeFilm">Other apps will not show the grain and halation of this look, because they are not colours. Umbra Studio reads them from the .cube again.</p>
+    <button type="button" class="choice" id="saveLook"><b>Look with its sliders</b><small>.look.json, to open again in Umbra Studio</small></button>
+    <button type="button" class="choice" id="saveCamera"><b>Camera files</b><small>.ALT and .ALD, into an ALDER folder where you choose</small></button>
+    <p id="exportMsg" role="status"></p>
+    <div class="row"><button value="close">Close</button></div>
+  </form>
+</dialog>
+<dialog id="preferDialog" aria-labelledby="preferTitle">
+  <form method="dialog">
+    <h1 id="preferTitle">Where do you edit your RAW photos?</h1>
+    <p>RAW-LUT puts your look into the RAW. Every program shows a RAW a little differently, so umbraLUT can tune the look to yours. You can choose another one for single looks.</p>
+    <select id="prefer" aria-label="Preferred RAW program" aria-describedby="preferInfo"><option value="">No preference</option></select>
+    <p id="preferInfo" role="status"></p>
+    <div class="row"><button value="close" id="preferSkip">Skip</button><button class="main" value="save">Save</button></div>
+  </form>
+</dialog>
+<dialog id="namer">
+  <form method="dialog">
+    <h1 id="namerTitle"></h1>
+    <p id="namerText"></p>
+    <input id="newName" maxlength="31" aria-label="New name" aria-describedby="namerMsg" spellcheck="false" autocomplete="off">
+    <p id="namerMsg" role="status" class="warn"></p>
+    <div class="row"><button type="button" id="namerClose">Cancel</button><button id="namerGo" value="go"></button></div>
+  </form>
+</dialog>
+<dialog id="sampler" aria-labelledby="samplerTitle">
+  <form method="dialog">
+    <h1 id="samplerTitle">Picture in the camera’s look menu</h1>
+    <p>This is how the menu will look. The finished pictures go to the card with your looks. Needs camera app 0.8 or newer, older versions keep the landscape.</p>
+    <div id="menu">
+      <div id="menuLooks" role="listbox" aria-label="Looks on the camera"></div>
+      <div id="menuViews" role="group" aria-label="Sample picture, arrow keys move it">
+        <div><canvas id="menuBefore" width="428" height="239"></canvas><span>Before</span></div>
+        <div><canvas id="menuAfter" width="428" height="239"></canvas><span>After</span></div>
+      </div>
+    </div>
+    <p id="menuHint" role="status"></p>
+    <div class="row spread foot">
+      <button type="button" id="samplePick">Choose picture</button><button type="button" id="sampleCurrent">Use open photo</button><button type="button" id="sampleDefault">Use the landscape</button>
+      <span></span><button value="close" formnovalidate>Cancel</button><button class="main" id="sampleSave" value="save">Save picture</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="installer" aria-labelledby="installTitle">
+  <form method="dialog">
+    <h1 id="installTitle"></h1>
+    <p id="installText"></p>
+    <ol id="installSteps"><li>Copy the looks to its card</li><li>Switch the camera to install mode</li><li>Install the app</li></ol>
+    <progress id="installBar" max="100" value="0" aria-label="Installed"></progress>
+    <p id="installMsg" role="status"></p>
+    <div class="row" id="installCards"></div>
+    <div class="row"><button value="close" id="installClose">Cancel</button><button type="button" id="installWithout" hidden>Install without the looks</button><button type="button" class="main" id="installGo">Install</button></div>
+    <details id="licences"><summary>Licences: installs with Sony-PMCA-RE by ma1co</summary><pre tabindex="0" aria-label="Licences"></pre></details>
+  </form>
+</dialog>
+<input type="file" id="pickImage" accept="image/jpeg,image/png,image/webp" hidden>
+<script src="engine.js"></script>
+<script src="liveview.js"></script>
+<script src="luts.js"></script>
+<script src="film.js"></script>
+<script src="looks.js"></script>
+<script src="samples.js"></script>
+<script src="photo.js"></script>
+<script src="gpu.js"></script>
+<script src="app.js"></script>
+</html>

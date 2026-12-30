@@ -1,0 +1,5 @@
+# Keep every file byte for byte
+* -text
+Umbra-Studio.html linguist-generated=true
+*.look.json linguist-generated=true
+desktop/installer/pmca/** linguist-vendored=true

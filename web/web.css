@@ -1,0 +1,47 @@
+/* Umbra Studio. Copyright (C) 2026 SaltyItalianGuy. GPL-3.0-only, with the additional terms in NOTICE.md. */
+/* ---- Only on a website ---- */
+/* A site's own rules for "every element" also reach this one, and text settings are handed on to everything inside, so these are fixed. */
+:host { display: flex !important; box-sizing: border-box !important; padding: 0 !important; font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif !important; color: var(--text) !important; background: var(--panel) !important; letter-spacing: normal !important; word-spacing: normal !important; text-transform: none !important; text-align: start !important; text-indent: 0 !important; text-shadow: none !important; white-space: normal !important; direction: ltr !important; cursor: auto !important }
+:host { height: 100dvh; min-height: 540px }
+:host([hidden]) { display: none !important }
+#closed { margin: auto; padding: 24px; text-align: center; max-width: 60ch }
+#closed p { margin-bottom: 18px }
+a { color: #fff }
+#aboutWeb { max-height: calc(100vh - 40px); overflow: auto }
+#aboutWeb h2 { margin: 18px 0 6px }
+#aboutWeb ul { margin: 0; padding-left: 18px; color: var(--quiet) }
+#aboutWeb li { margin-bottom: 5px }
+#helper { width: 560px; max-height: calc(100vh - 40px); overflow: auto }
+#helper ol { margin: 14px 0; padding-left: 22px; color: var(--quiet) }
+#helper li { margin-bottom: 9px }
+#helper li b { color: #fff; font-weight: 600 }
+#testNote { align-self: center; color: var(--quiet); font-size: 13px }
+#helperTest, #aboutTest { margin: 10px 0; color: #fff; font-weight: 600 }
+#helperMsg { color: #fff }
+#helperMsg:not(:empty) { margin: 12px 0 }
+#helperMore { font-size: 13px; color: var(--quiet); margin: 12px 0 }
+#helperMore summary { cursor: pointer }
+#helperMore p { margin-top: 8px }
+#helperMore code { display: block; font: 12px Consolas, monospace; overflow-wrap: anywhere; user-select: all; color: #fff }
+#backupMsg { min-height: 21px; margin-top: 8px }
+.slide input.hue::-moz-range-thumb { width: 10px; height: 16px; border-radius: 4px; background: #efefef; border: 2px solid var(--panel) }
+#installBar::-moz-progress-bar { background: #efefef }
+/* A small window, or a narrow place on the site. */
+:host(.tight) main { grid-template-columns: minmax(0, 1fr) 280px }
+:host(.tight) #stage { padding: 10px 14px }
+:host(.tight) #bar { flex-wrap: wrap; gap: 8px 16px }
+:host(.narrow) { height: auto; min-height: 100dvh; overflow: visible }
+:host(.narrow) header { flex-wrap: wrap; gap: 8px }
+:host(.narrow) main { display: block }
+:host(.narrow) #stage { height: 62dvh; min-height: 340px }
+:host(.narrow) #panel { overflow: visible }
+:host(.narrow) footer { flex-wrap: wrap; padding: 0 12px 10px }
+:host(.narrow) #strip { flex-basis: 100%; margin-left: 0 }
+:host(.narrow) #stripButtons { display: flex; flex-wrap: wrap }
+:host(.narrow) dialog { width: auto; max-width: calc(100vw - 20px) }
+:host(.narrow) #cardPanel { width: min(390px, calc(100vw - 16px)) }
+:host(.narrow) #installPanel { width: min(340px, calc(100vw - 16px)) }
+:host(.narrow) #tour { width: min(340px, calc(100vw - 24px)) }
+:host(.narrow) #sampler { overflow: auto }
+#winGet { display: inline-block; margin-top: 8px; padding: 6px 12px; border-radius: 4px; background: var(--control); text-decoration: none }
+#winGet:hover { background: #4a4a4a }

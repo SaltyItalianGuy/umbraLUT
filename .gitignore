@@ -1,0 +1,17 @@
+# Made by the builds
+dist/
+build/
+release/
+camera-app/CalProbe/lib/
+# Part of the Android SDK, see docs/BUILDING.md
+camera-app/api10.jar
+# Signing keys never belong in here
+*.keystore
+*.jks
+# Tools and leftovers
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

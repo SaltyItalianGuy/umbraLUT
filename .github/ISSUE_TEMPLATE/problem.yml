@@ -1,0 +1,17 @@
+name: Problem with Umbra Studio or the installer
+description: Something doesn't work on the computer
+labels: [bug]
+body:
+  - type: dropdown
+    id: program
+    attributes:
+      label: Which program?
+      options: [Umbra Studio for Windows, Umbra Studio in the browser, umbraLUT Installer]
+    validations: {required: true}
+  - type: input
+    id: system
+    attributes: {label: Windows version, and the browser if you used one}
+  - type: textarea
+    id: what
+    attributes: {label: What did you do, and what happened?, description: The exact message helps most.}
+    validations: {required: true}

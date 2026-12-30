@@ -1,0 +1,14 @@
+<!-- umbraLUT. Copyright (C) 2026 SaltyItalianGuy. GPL-3.0-only, with the additional terms in NOTICE.md. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="cam.alder.app" android:versionCode="24" android:versionName="0.19.1">
+ <uses-sdk android:minSdkVersion="10" android:targetSdkVersion="10"/>
+ <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
+ <uses-permission android:name="android.permission.CAMERA"/>
+ <uses-feature android:name="android.hardware.camera" android:required="false"/>
+ <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+ <application android:label="@string/app_name" android:icon="@drawable/icon" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" android:allowBackup="false">
+  <activity android:name="cam.alder.intercept.Main" android:label="@string/app_name" android:icon="@drawable/icon" android:screenOrientation="landscape" android:configChanges="orientation|keyboardHidden|keyboard" android:exported="true">
+   <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+  </activity>
+  <activity android:name="cam.alder.intercept.Again" android:process=":again" android:screenOrientation="landscape" android:configChanges="orientation|keyboardHidden|keyboard" android:exported="false"/>
+ </application>
+</manifest>
