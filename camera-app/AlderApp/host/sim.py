@@ -1,7 +1,7 @@
 # umbraLUT. Copyright (C) 2026 SaltyItalianGuy. GPL-3.0-only, with the additional terms in NOTICE.md.
 """Runs the simulation (build.ps1 -Simulation) through fixed scenarios in an Android 2.3.3 emulator and checks each one.
 python host/sim.py ADB [--apk build/mock/Alder.apk] [--looks host/looks] [--only name,name] [--out folder]
-It only ever talks to emulator-5554, never to a camera. It says nothing about speed, colours or freezes on a real a7."""
+It only ever talks to an emulator, never to a camera. It says nothing about speed, colours or freezes on a real a7."""
 import argparse, re, subprocess, sys, time
 from pathlib import Path
 
@@ -9,7 +9,7 @@ here = Path(__file__).resolve().parent
 ap = argparse.ArgumentParser()
 ap.add_argument('adb'); ap.add_argument('--apk', default=str(here.parent / 'build/mock/Alder.apk')); ap.add_argument('--looks', default=str(here / 'looks'))
 ap.add_argument('--package', default='cam.alder.appsim'); ap.add_argument('--activity', default='cam.alder.intercept.SimMain'); ap.add_argument('--prefs', default='alder')
-ap.add_argument('--folder', default='ALDER'); ap.add_argument('--action', default='alder.sim'); ap.add_argument('--only', default=''); ap.add_argument('--out', default='build/sim')
+ap.add_argument('--folder', default='ALDER'); ap.add_argument('--action', default='alder.sim'); ap.add_argument('--only', default=''); ap.add_argument('--out', default='build/sim'); ap.add_argument('--port', type=int, default=5554)
 a = ap.parse_args(); out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
 SHUTTER, BIN = 518, 595
 
@@ -17,7 +17,7 @@ SHUTTER, BIN = 518, 595
 def adb(*args, limit=60, tries=3):
     for left in range(tries - 1, -1, -1):
         try:
-            return subprocess.run([a.adb, '-s', 'emulator-5554', *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, timeout=limit).stdout.decode('utf-8', 'replace').replace('\r', '')
+            return subprocess.run([a.adb, '-s', f'emulator-{a.port}', *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, timeout=limit).stdout.decode('utf-8', 'replace').replace('\r', '')
         except subprocess.TimeoutExpired:
             if not left: raise
 
@@ -61,14 +61,82 @@ ALL = [
     ('cancel', (0, 0, 0), 'CANCEL', [1], 0, 0, 1, ''),
 ]
 only = set(filter(None, a.only.split(',')))
+start = lambda: sh(f'am start -n {a.package}/{a.activity}')
+tell = lambda extra: sh(f'am broadcast -a {a.action} {extra}', tries=1, limit=90)
 
 
-def run(name, plan, flags, presses, jpegs, raws, plain, words):
-    bad = []
+def fresh(plan, flags):
     sh(f'am force-stop {a.package}'); [sh(f'kill -9 {p[1]}') for p in running()]
     sh('rm /sdcard/A7PROBE/*; rm /sdcard/DCIM/100MSDCF/*; rm /sdcard/DCIM/999TESTS/*'); adb('logcat', '-c')
     for f in flags.split(): sh(f'echo x > /sdcard/A7PROBE/{f}')
-    prefs(*map(bool, plan)); sh(f'am start -n {a.package}/{a.activity}')
+    prefs(*map(bool, plan))
+
+
+def finish(name, bad, what):
+    text = log(); cat = adb('logcat', '-d', '-v', 'time')
+    (out / f'{name}.log').write_text(text, encoding='utf-8'); (out / f'{name}.logcat').write_text(cat, encoding='utf-8')
+    for l in cat.splitlines():
+        if 'FATAL' in l or 'E/MOCK' in l: bad.append(l[19:200])
+    for l in text.splitlines():
+        if re.search(r'WATCH|LITTLE MEMORY|NOT CONFIRMED|CRASH in', l): bad.append(l.strip()[:160])
+    left = [p[-1] for p in running() if ':' in p[-1]]  # the first process may stay, Android keeps it empty
+    if left: bad.append('second process left: ' + ' '.join(left))
+    print(f'{"FAIL" if bad else "PASS"} {name}: {what}' + ''.join('\n     ' + b for b in dict.fromkeys(bad)), flush=True)
+    return not bad
+
+
+def armed(want, limit=60):
+    """Waits until the camera is open in this way of shooting. Returns what the app says about itself, or None."""
+    end = time.time() + limit
+    while time.time() < end:
+        tell('--ez state true'); time.sleep(1)
+        l = [x for x in adb('logcat', '-d', '-s', 'SIM').splitlines() if ' STATE ' in x]
+        if l and 'armed=true' in l[-1] and f'mode={want} ' in l[-1]: return l[-1]
+    return None
+
+
+WAYS = ('JPEG', 'RAW+JPEG', 'RAW-LUT'); ROWS = (1500, 750, 850)
+
+
+def switch():
+    """Six changes of the way of shooting. Each process has to go when the next one is there."""
+    bad = []; fresh((0, 0, 0), ''); start()
+    if not armed(WAYS[0], 90): bad.append('never ready')
+    for w in (1, 2, 0, 1, 2, 0):
+        tell(f'--ei way {w}'); l = armed(WAYS[w])
+        if not l: bad.append(f'{WAYS[w]} not ready after a change'); break
+        time.sleep(5); l = armed(WAYS[w]) or l; n = len(re.findall(r' / \d+ ', l.split('processes')[-1]))
+        if n != 1: bad.append(f'{n} processes in {WAYS[w]}')
+        if f'rows={ROWS[w]} ' not in l: bad.append(f'{WAYS[w]} has ' + re.search(r'rows=\d+', l)[0])
+    tell('--ei way 2'); armed(WAYS[2]); tell('--ez leave true'); time.sleep(8)
+    return finish('switch', bad, 'seven changes of mode')
+
+
+def reopen():
+    """Closing and opening at once, five times, once after a change of mode."""
+    bad = []; fresh((0, 0, 0), ''); start(); want = 0
+    for i in range(5):
+        if not armed(WAYS[want], 90): bad.append(f'not ready at start {i + 1}'); break
+        if i == 2:
+            want = 2; tell('--ei way 2')
+            if not armed(WAYS[2]): bad.append('RAW-LUT not ready'); break
+        tell('--ez leave true'); start()
+    armed(WAYS[want], 90); tell('--ez leave true'); time.sleep(8)
+    return finish('reopen', bad, 'five times closed and opened')
+
+
+def early():
+    """The camera takes the screen away while the app still opens it, which takes 3 s here."""
+    bad = []; fresh((0, 0, 0), 'SLOWCAM')
+    for i in range(4): start(); time.sleep(1 + i); sh('input keyevent 3'); time.sleep(12)
+    text = log(); n = text.count('Camera closed') + text.count('OPENING stopped'); opened = adb('logcat', '-d', '-s', 'MOCK').count('camera opened')
+    for f in sh('ls /sdcard/A7PROBE').split():
+        if f.startswith('APP0') and 'BEGIN CameraSequence.open' in sh(f'cat /sdcard/A7PROBE/{f}').partition('PAUSE by the camera')[2]: bad.append(f'{f}: the camera was opened after the pause')
+    return finish('early', bad, f'4 starts, camera opened {opened} times, closed or stopped {n} times')
+
+
+def run(name, plan, flags, presses, jpegs, raws, plain, words):
+    bad = []; fresh(plan, flags); start()
     if not until('START ready for a photo', 90): bad.append('never ready')
     else:
         sent = 0
@@ -78,8 +146,7 @@ def run(name, plan, flags, presses, jpegs, raws, plain, words):
         press(BIN)
         if not until(r'Camera closed', 60 + 25 * sum(presses)): bad.append('the camera was not closed')
         time.sleep(5)
-    text = log(); cat = adb('logcat', '-d', '-v', 'time')
-    (out / f'{name}.log').write_text(text, encoding='utf-8'); (out / f'{name}.logcat').write_text(cat, encoding='utf-8')
+    text = log()
     files = sh('ls /sdcard/DCIM/999TESTS').split(); j = [f for f in files if f.endswith('.JPG')]; r = [f for f in files if f.endswith(('.ARW', '.DNG'))]; rest = sorted(set(files) - set(j) - set(r))
     # A press without room is ignored, and the emulator is slow. So what counts is what the app says it took.
     m = re.search(r'photos=(\d+) without look=(\d+) missed=(\w+)', text); shots = int(m[1]) if m else -1; ignored = text.count('press ignored')
@@ -87,17 +154,10 @@ def run(name, plan, flags, presses, jpegs, raws, plain, words):
     if len(j) != shots: bad.append(f'{len(j)} JPEGs, {shots} photos')
     if len(r) != (shots if raws else 0): bad.append(f'{len(r)} RAW files, {shots} photos')
     if rest: bad.append('left over ' + ' '.join(rest))
-    for l in cat.splitlines():
-        if 'FATAL' in l or 'E/MOCK' in l: bad.append(l[19:200])
-    for l in text.splitlines():
-        if re.search(r'WATCH|LITTLE MEMORY|NOT CONFIRMED', l): bad.append(l.strip()[:160])
     if words and words not in text: bad.append(f'no "{words}" in the log')
     if m and int(m[2]) and not plain: bad.append(m[2] + ' photos without the look')
     if m and m[3] != 'false': bad.append('a photo was missed')
-    left = [p[-1] for p in running() if ':' in p[-1]]  # the first process may stay, Android keeps it empty
-    if left: bad.append('second process left: ' + ' '.join(left))
-    print(f'{"FAIL" if bad else "PASS"} {name}: {len(j)} JPEG, {len(r)} RAW, {ignored} ignored' + ''.join('\n     ' + b for b in dict.fromkeys(bad)), flush=True)
-    return not bad
+    return finish(name, bad, f'{len(j)} JPEG, {len(r)} RAW, {ignored} ignored')
 
 
 if a.apk != '-': print(adb('install', '-r', a.apk, limit=200).strip().splitlines()[-1])
@@ -105,5 +165,5 @@ sh(f'mkdir /sdcard/DCIM; mkdir /sdcard/DCIM/100MSDCF; mkdir /sdcard/A7PROBE; mkd
 there = sh(f'ls /sdcard/{a.folder}').split()
 for f in sorted(Path(a.looks).glob('GOLD*')):
     if f.name not in there: adb('push', str(f), f'/sdcard/{a.folder}/{f.name}', limit=200)
-done = [run(*s) for s in ALL if not only or s[0] in only]
+done = [run(*s) for s in ALL if not only or s[0] in only] + [f() for f in (switch, reopen, early) if not only or f.__name__ in only]
 print(f'{sum(done)} of {len(done)} scenarios pass'); sys.exit(not all(done))

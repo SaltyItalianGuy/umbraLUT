@@ -333,9 +333,10 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
    if(!destroyed||!ended||counted)return;
    counted=true;screens--;ui.post(last);
  }
- private final Runnable last=new Runnable(){public void run(){
+ private final Runnable last=new Runnable(){private int asked;public void run(){
    int v=Leftover.verdict(screens,ends(),Leftover.busy());
-   if(v==Leftover.WAIT)ui.postDelayed(this,1000);
+   // What has not ended after a minute never will. Then the process stays, as it always did before.
+   if(v==Leftover.WAIT){if(asked++<60)ui.postDelayed(this,1000);}
    else if(v==Leftover.END){android.util.Log.i("ALDER","process ends");android.os.Process.killProcess(android.os.Process.myPid());}
  }};
  /** Counted down once the camera and its memory are given back and the log is closed. */
