@@ -18,9 +18,9 @@ static int raw_lists(uint32_t *map,const uint16_t *n){
 }
 static inline __attribute__((always_inline)) void raw_open(const uint32_t *b,int16_t *v){
  uint32_t w=b[0];int mx=w&2047,mn=(w>>11)&2047,im=(w>>22)&15,ii=(w>>26)&15,d=mx-mn,s=(d>=128)+(d>=256)+(d>=512)+(d>=1024);
- // 14 values of 7 bits from bit 30 on
+ // 14 values of 7 bits from bit 30 on. A 15th, 0, is for a block with the same place for its largest and smallest value.
  uint32_t a=(w>>30)|(b[1]<<2),c=(b[1]>>30)|(b[2]<<2),e=(b[2]>>30)|(b[3]<<2),f=b[3]>>30;
- uint32_t q[14]={a&127,(a>>7)&127,(a>>14)&127,(a>>21)&127,((a>>28)|(c<<4))&127,(c>>3)&127,(c>>10)&127,(c>>17)&127,(c>>24)&127,((c>>31)|(e<<1))&127,(e>>6)&127,(e>>13)&127,(e>>20)&127,((e>>27)|(f<<5))&127};
+ uint32_t q[15]={a&127,(a>>7)&127,(a>>14)&127,(a>>21)&127,((a>>28)|(c<<4))&127,(c>>3)&127,(c>>10)&127,(c>>17)&127,(c>>24)&127,((c>>31)|(e<<1))&127,(e>>6)&127,(e>>13)&127,(e>>20)&127,((e>>27)|(f<<5))&127,0};
  const uint32_t *p=q;
  for(int i=0;i<16;i++){int x;if(i==im)x=mx;else if(i==ii)x=mn;else{x=((int)*p++<<s)+mn;if(x>2047)x=2047;}v[i]=x;}
 }
