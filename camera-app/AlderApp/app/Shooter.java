@@ -609,7 +609,12 @@ final class Shooter {
        if(removed)throw new java.io.IOException("Card removed");
        Object mine=image;image=null;hand(mine,"photo "+shots+(gold?" with "+l.name:" without look")+(plan.raw?" + RAW":""),plan.raw);
        ok=true;
-    }catch(Throwable t){error(t);}
+    }catch(Throwable t){
+       // Still here: its one save was not asked for yet, because image is empty from before that call on. After one that failed there is no
+       // second one, it could be one too many.
+       if(image!=null&&!removed)try{Object mine=image;image=null;hand(mine,"photo "+shots+" as it is after an error",plan.raw);}catch(Throwable e){log.mark("Last photo "+Trace.why(e));}
+       error(t);
+    }
     finally{release(image,true);release(raw,true);flyingRaw=null;looks.done(l);}
     if(ok)h.post(new Runnable(){public void run(){afterRaw();}});
  }
