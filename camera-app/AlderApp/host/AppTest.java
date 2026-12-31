@@ -137,7 +137,6 @@ public class AppTest {
     check(850*12000>=RawLook.EVEN+Pieces.SMALL,"no room for a DNG");
     looks(root);
     samples(root);
-    BodyTest.all(root);
     ProcessTest.run(root);
     System.out.println("PASS layout, looks, samples, photos on the card");
  }

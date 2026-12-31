@@ -6,8 +6,8 @@ import java.util.*;
 import java.util.concurrent.atomic.*;
 
 /** One photo of any size, and what is known about other bodies. No camera, no Sony file. */
-class BodyTest {
- private static void check(boolean b,String s){AppTest.check(b,s);}
+public class BodyTest {
+ private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
  private static String no(int w,int h,int[] n){try{Frame f=new Frame(n);f.check(w,h);f.fits();return "";}catch(IOException e){return e.getMessage();}}
  private static String no(int... n){return no(n[0],n[1],n);}
  private static void frames(){
@@ -96,5 +96,5 @@ class BodyTest {
     Whole.share(200,1,new Whole.Work(){void rows(int y,int n)throws Exception{Thread.sleep(10);sum.addAndGet(n);}});
     check(Thread.interrupted()&&sum.get()==200,"interrupted after "+sum+" rows");
  }
- static void all(File root)throws Exception{frames();bodies();maps(root);rows();System.out.println("PASS size and place of a photo, other bodies, their maps, rows of a whole photo");}
+ public static void main(String[] a)throws Exception{File root=new File(a[0]);frames();bodies();maps(root);rows();System.out.println("PASS size and place of a photo, other bodies, their maps, rows of a whole photo");}
 }

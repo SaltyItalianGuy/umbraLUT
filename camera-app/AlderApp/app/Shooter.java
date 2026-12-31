@@ -66,8 +66,6 @@ final class Shooter {
  volatile boolean releaseFailed;
  private int width,height;
  private static String map,body;
- /** Another way to put the look on one photo at a time. Only a test build sets it. */
- static boolean whole;
  private Watch watch;
 
  Shooter(Main screen,Handler h,Trace log,Looks looks,Plan plan){this.screen=screen;this.h=h;this.log=log;this.looks=looks;this.plan=plan;}
@@ -598,7 +596,7 @@ final class Shooter {
  volatile Throwable sideError;
  void plain(int n,Throwable e){
     plain++;log.mark("LUT FAILED photo "+n+" "+Trace.why(e)+" / saving it as it is");
-    screen.notice(whole||width==6000&&height==4000?"PHOTO "+n+" SAVED WITHOUT LOOK":"NO LOOK: SET JPEG TO L AND 3:2");
+    screen.notice(width==6000&&height==4000?"PHOTO "+n+" SAVED WITHOUT LOOK":"NO LOOK: SET JPEG TO L AND 3:2");
  }
  void hand(Object image,String what,boolean both)throws Exception{hand(image,what,both,0);}
  /** both: Sony writes the RAW too. n: the photo whose RAW the app writes itself, or 0. */
@@ -667,7 +665,7 @@ final class Shooter {
  }};
  private boolean grade(Object image,int n,Looks.Look l){
     long t=now();
-    try{log.mark("BEGIN Full LUT photo "+n);if(whole)Whole.apply(image,log,l.table());else PackedLut.apply(image,dir(),ex,log,this,l.table(),true);log.mark("Full LUT ms="+(now()-t));return true;}
+    try{log.mark("BEGIN Full LUT photo "+n);PackedLut.apply(image,dir(),ex,log,this,l.table(),true);log.mark("Full LUT ms="+(now()-t));return true;}
     catch(Throwable e){plain(n,e);return false;}
  }
 
