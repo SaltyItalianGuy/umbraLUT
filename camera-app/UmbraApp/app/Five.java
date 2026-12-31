@@ -125,7 +125,7 @@ final class Five implements Order {
  }
  private Photo come(){
     Photo p=new Photo();p.n=s.shots;p.look=s.flyingLook;block=true;if(all.isEmpty()&&!saving)series=0;p.k=++series;
-    if(raw!=null)raw.expect(p.n);all.add(p);last=s.flyingRaw;inside=only=p;s.flyingRaw=null;s.tell();return p;
+    if(raw!=null){if(raw.dead())s.noRaw(p.n);else raw.expect(p.n);}all.add(p);last=s.flyingRaw;inside=only=p;s.flyingRaw=null;s.tell();return p;
  }
  /** The third photo, while the first one is being saved. */
  private void beside()throws Exception{

@@ -89,6 +89,8 @@ final class RawLook {
  }
  /** How many pieces of a DNG are in memory at a time. */
  private static final int LOTS=3;
+ /** No other try follows, so an error at the very end of a DNG keeps the file. Only the writing thread uses it. */
+ boolean last;
  /** The memory it takes. */
  static final int EVEN=LOTS*(3<<20)+PART*Dng.ROW;
  /** The look as a DNG, cut into the same even pieces as the ARW, from the first byte of the file on. The memory is a ring of three
@@ -114,7 +116,7 @@ final class RawLook {
           synchronized(turn){e=RawOut.add(f,room,y%ring,k);}if(e<0)throw new IOException("Not written, error "+-e);
           y+=k;log.beat();synchronized(ready){gone[0]=y;ready.notifyAll();}
        }
-       int g=f,e;f=-1;synchronized(turn){e=RawOut.end(g);}if(e<0)throw new IOException("Not finished, error "+-e);
+       if(last)made=false;int g=f,e;f=-1;synchronized(turn){e=RawOut.end(g);}if(e<0)throw new IOException("Not finished"+(last?", stays as "+to.getName():"")+", error "+-e);
        if(to.length()!=total)throw new IOException(to.getName()+" bytes="+to.length());ok=true;
     }finally{try{synchronized(ready){if(!ok&&bad[0]==null)bad[0]=new IOException("Stopped");ready.notifyAll();}if(look.isAlive())look.join();}finally{if(f>=0)RawOut.end(f);if(!ok&&made)to.delete();}}
     return took[0]-waited[0]/threads/1000000;

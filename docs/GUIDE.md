@@ -61,7 +61,7 @@ Open **Umbra** in the camera's app list. The first time, it asks for the shootin
 | Bin | Closes the app. Photos still in memory are saved first |
 
 - **WAIT** means that a press takes no photo right now. When it goes, shoot again.
-- **SAVING 2** means that two more photos are on their way to the card.
+- **SAVING 2** shows while the app closes, and in the viewer. Two more photos are on their way to the card then.
 - **ALL SAVED** means that you can switch off. **Never take the card out before that.** Photos that wait in memory are lost then.
 
 While the app is open it uses single shooting without the self-timer. Your own setting comes back when it closes.

@@ -21,7 +21,8 @@ final class Watch extends Thread {
        long save=p.savingAt,card=RawOut.cardAt;final boolean slow=card!=0&&Shooter.now()-card>2*LIMIT;boolean hangs=slow||save!=0&&Shooter.now()-save>LIMIT;
        if(!hangs){
           if(!working()){p.log.beat();continue;}
-          if(p.log.quiet()<LIMIT+extra)continue;
+          // extra first: it goes back to 0 only after a beat.
+          long most=LIMIT+extra;if(p.log.quiet()<most)continue;
        }
        final String where=slow?"Writing a RAW file":p.stage;
        // The stuck thread may be inside the log, so the note gets its own thread and a limit.

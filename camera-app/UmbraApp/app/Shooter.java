@@ -423,7 +423,7 @@ final class Shooter {
        if(one&&flying)return;
        try{
           working=true;
-          if(landed){landed=false;h.removeCallbacks(timeout);h.removeCallbacks(cancel);cancel.run();watch.extra=0;log.beat();tally();}
+          if(landed){landed=false;h.removeCallbacks(timeout);h.removeCallbacks(cancel);cancel.run();log.beat();watch.extra=0;tally();}
           if(!storing&&sideError!=null){Throwable t=sideError;sideError=null;throw t;}
           dress();
           if(!leave&&developed()&&whiter())white();
@@ -459,7 +459,7 @@ final class Shooter {
        if(!looks.settle()){screen.notice("THIS LOOK FILE IS DAMAGED");screen.changed();}
        again(50);
     }
-    else if(raw==null&&(five==null||five.idle())&&!half&&pressed==0&&!flying&&!storing&&!saving&&unchecked()&&now()-Math.max(pressedAt,halfAt)>1500){
+    else if((raw==null||raw.dead())&&(five==null||five.idle())&&!half&&pressed==0&&!flying&&!storing&&!saving&&unchecked()&&now()-Math.max(pressedAt,halfAt)>1500){
        long t=now();look();long took=now()-t;if(took>30)log.line("CHECK of the card ms="+took);again(200);
     }else if(five!=null&&!five.idle()||flying||saving||flyingRaw!=null||storing||unchecked()||raw!=null&&raw.left()>0)again(ms);
  }
@@ -539,7 +539,7 @@ final class Shooter {
     }
     synchronized(access){
        if(cleaned||!fired||!flying){release(raw,true);return;}
-       h.removeCallbacks(timeout);shots++;watch.extra=0;log.beat();
+       h.removeCallbacks(timeout);shots++;log.beat();watch.extra=0;
        log.line("RAW photo "+shots+" ms="+(now()-requested));
        flyingRaw=raw;flying=false;withRaw();
     }
@@ -681,13 +681,16 @@ final class Shooter {
  private static final class Save{int w,h,n;long at,seen;boolean raw;String key,what;}
  private final java.util.LinkedList<Save> saves=new java.util.LinkedList<Save>();
  private boolean unchecked(){synchronized(saves){return !saves.isEmpty();}}
+ /** When the last look at the card ended. Guarded by checkCard. */
+ private long lookedAt;
  int lost;
  /** Looks for the oldest photo that is not confirmed on the card yet. True while there are any. */
  boolean look(){
     synchronized(checkCard){
        Save s;synchronized(saves){s=saves.peek();}
        if(s==null||removed)return false;
-       if(s.seen==0)s.seen=now();
+       // Only time in which the card is really looked at counts. A half press or a long exposure can keep everybody away from it.
+       if(s.seen==0||now()-lookedAt>1000)s.seen=now();
        long age=now()-s.seen;
        try{
           if(s.key==null){
@@ -704,6 +707,7 @@ final class Shooter {
              }
           }
        }catch(Exception e){checkCard.reason=Trace.why(e);if(age>25000)confirmed(s,false);}
+       lookedAt=now();
        return unchecked();
     }
  }

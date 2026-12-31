@@ -137,7 +137,7 @@ final class RawOut {
        Header h=null;long t=System.nanoTime();
        if(x.jpeg!=null)try{File from=new File(dir,"SIM.JPG");if(!s.simulated()||!from.exists())from=x.jpeg;
           h=Header.build(front,from,front.length+A7,rooms[turns&1]);log.line("RAW "+x.n+" front ms="+(System.nanoTime()-t)/1000000+" / "+h.note);}
-       catch(Exception e){log.mark("RAW "+x.n+" NO HEADER "+Trace.why(e));}
+       catch(Throwable e){log.mark("RAW "+x.n+" NO HEADER "+Trace.why(e));}
        synchronized(shots){while(taken)shots.wait();taken=true;}
        t=System.nanoTime();int k=x.place;x.h=h;
        all.clear();all.put(h==null?new byte[front.length]:h.front);all.clear();
@@ -174,7 +174,7 @@ final class RawOut {
        log.mark("RAW "+x.n+" with "+x.use.name+" complete, table ms="+m+" look ms="+l+" on cores="+threads+" everything ms="+(System.nanoTime()-t)/1000000);
        ended(x);return;
     }catch(InterruptedException e){throw e;}
-    catch(Exception e){why=Trace.why(e);}
+    catch(Throwable e){why=Trace.why(e);}
     // Complete, only its name is missing.
     if(x.file!=null){lost(x,"stays as "+x.file.getName()+", "+why);return;}
     // The reading thread may still be filling the memory.
@@ -183,7 +183,9 @@ final class RawOut {
     synchronized(shots){if(x.out)why=null;}
     if(why==null){
        // The look is on the whole photo, only writing went wrong. Once more, a piece at a time.
-       File f;synchronized(turn){f=temp(x);}if(x.dng)bake(x,f,2);else put(f,h.more);x.file=f;name(x);log.mark("RAW "+x.n+" with "+x.use.name+" complete at the second try");ended(x);return;
+       File f;synchronized(turn){f=temp(x);}if(x.dng){look.last=true;try{bake(x,f,2);}finally{look.last=false;}}else put(f,h.more);x.file=f;
+       try{name(x);}catch(Exception e){lost(x,"stays as "+f.getName()+", "+Trace.why(e));return;}
+       log.mark("RAW "+x.n+" with "+x.use.name+" complete at the second try");ended(x);return;
     }
     pieces.out(x.place,data);all.clear();all.put(new byte[front.length]);all.clear();
     x.h=null;leave(x);if(x.use!=null)s.screen.notice("PHOTO "+x.n+": RAW WITHOUT THE LOOK");data(x);
@@ -216,7 +218,7 @@ final class RawOut {
     for(;;){
        name();Shot x;
        synchronized(shots){if(full==null)shots.wait(40);x=full;}
-       if(x!=null){try{if(x.h!=null)bake(x);else data(x);}catch(InterruptedException e){throw e;}catch(Exception e){lost(x,"not written, "+Trace.why(e));}finally{synchronized(shots){full=null;taken=false;shots.notifyAll();}}continue;}
+       if(x!=null){try{if(x.h!=null)bake(x);else data(x);}catch(InterruptedException e){throw e;}catch(Throwable e){lost(x,"not written, "+Trace.why(e));}finally{synchronized(shots){full=null;taken=false;shots.notifyAll();}}continue;}
        if(stopped&&!reader.isAlive()&&(over||left()==0))return;
        // The camera's thread hears the presses, so with RAW it does not look for the photos on the card itself.
        if(!stopped&&Shooter.now()-looked>200&&s.calm()){synchronized(turn){if(s.calm())s.look();}looked=Shooter.now();}
@@ -287,7 +289,8 @@ final class RawOut {
        if(!stopped&&!s.calm())return;
        while(paused)Thread.sleep(5);
        try{synchronized(turn){cardAt=Shooter.now();try{if(x.none)alone(x);else finish(x);}finally{cardAt=0;}}}
-       catch(InterruptedException e){throw e;}catch(Exception e){lost(x,"stays as "+x.file.getName()+", "+Trace.why(e));continue;}
+       // A full Java memory costs this one RAW, not all that follow.
+       catch(InterruptedException e){throw e;}catch(Throwable e){lost(x,"stays as "+x.file.getName()+", "+Trace.why(e));continue;}
        ended(x);
     }
  }
@@ -302,7 +305,7 @@ final class RawOut {
  private void finish(Shot x)throws Exception{
     long t=System.nanoTime();Header h=null;String what;File j=x.jpeg,from=new File(dir,"SIM.JPG");if(!s.simulated()||!from.exists())from=j;
     try{h=Header.build(front,from,front.length+A7,room);what=h.note;}
-    catch(Exception e){what="NO HEADER, the wrong white balance: "+Trace.why(e);}
+    catch(Throwable e){what="NO HEADER, the wrong white balance: "+Trace.why(e);}
     RandomAccessFile f=new RandomAccessFile(x.file,"rw");
     try{
        if(h!=null&&h.more>0){f.seek(front.length+A7);f.write(h.tail,0,h.more);}
