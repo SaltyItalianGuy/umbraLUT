@@ -55,7 +55,8 @@ final class Setup extends View {
     for(String[] b:app.broken())if(l.size()<7)l.add("-"+b[0]+": "+b[1]);
     return l.toArray(new String[0]);
  }
- /** The camera takes about 35 ms for each of its answers, and next() runs several times per drawing. So it is asked once per screen. */
+ /** The camera takes about 35 ms for each of its answers, and next() runs several times per drawing. So a yes counts for the
+    whole screen, and a no, which it also says while it starts, for one drawing. */
  private Boolean asks;
  private boolean asks(){if(asks==null)asks=app.asks();return asks;}
  /** Which screens there are, for the count on top. The last two depend on what is known at that point. */
@@ -86,6 +87,7 @@ final class Setup extends View {
  }
  private static final int INK=0xff000000,LIGHT=0xffffffff,DIM=0xffb8b8b8;
  protected void onDraw(Canvas c){
+    if(asks!=null&&!asks)asks=null;
     c.drawColor(0xff101010);float k=getWidth()/640f,high=getHeight()/k;c.scale(k,k);
     int n=1,all=0,was=mode;if(step==MODE)mode=at;for(int s=MODE;s>=0;s=next(s)){all++;if(s==step)n=all;}
     mode=was;
