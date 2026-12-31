@@ -14,6 +14,17 @@ public class AppTest {
  private static String no(File dir,int look,int id){
     try{if(look==0)SampleFile.before(dir,4,2);else SampleFile.after(dir,4,2,look,id);return "";}catch(IOException e){return e.getMessage();}
  }
+ /** A list cut short by full memory is made anew the next time, not taken for the finished one. */
+ static void photos(File root)throws Exception{
+    File dir=new File(root,"PHOTOS/DCIM/101TESTS");dir.mkdirs();for(int i=1;i<4;i++)new File(dir,"_DSC000"+i+".JPG").createNewFile();
+    final Photos p=new Photos(new File(root,"PHOTOS"));check(p.refresh()&&p.all().size()==3&&!p.refresh(),"photos "+p.all());
+    new File(dir,"_DSC0004.JPG").createNewFile();
+    java.lang.reflect.Field f=Photos.class.getDeclaredField("names");f.setAccessible(true);
+    @SuppressWarnings("unchecked") java.util.Map<String,String[]> names=(java.util.Map<String,String[]>)f.get(p);
+    f.set(p,new java.util.HashMap<String,String[]>(names){int n;public String[] get(Object k){if(++n==2)throw new OutOfMemoryError();return super.get(k);}});
+    boolean full=false;try{p.refresh();}catch(OutOfMemoryError e){full=true;}check(full&&p.all().size()==3,"list cut short");
+    check(p.refresh()&&p.all().size()==4&&p.all().get(0).equals("101TESTS/_DSC0004.JPG")&&!p.refresh(),"list after full memory "+p.all());
+ }
  /** Pictures of Umbra Studio: only whole ones, for this look and this picture. */
  static void samples(File root)throws Exception{
     File dir=new File(root,"SAMPLE");dir.mkdir();
@@ -53,16 +64,6 @@ public class AppTest {
     check(h.white==5500&&h.whites.size()==1&&h.find("color-temp,5500")==h.table("color-temp",5500)&&h.table("color-temp",4300)==null,"RAW table of a look with its own white balance");
     check(m.get("PLAIN.ALT").noRaw.contains("NO RAW TABLES")&&m.get("LATER.ALT").noRaw.contains("OLDER VERSION"),"RAW tables that do not fit");
     check(g.live(null)!=null&&m.get("PLAIN.ALT").live(null)==null,"look for the live view");
- }
- /** A list cut short by full memory is made anew the next time, not taken for the finished one. */
- static void photos(File root)throws Exception{
-    final Photos p=new Photos(root);check(p.refresh()&&p.all().size()==3&&!p.refresh(),"photos "+p.all());
-    File dir=new File(root,"DCIM/101TESTS");Files.copy(new File(dir,"_DSC0003.JPG").toPath(),new File(dir,"_DSC0004.JPG").toPath());
-    java.lang.reflect.Field f=Photos.class.getDeclaredField("names");f.setAccessible(true);
-    @SuppressWarnings("unchecked") java.util.Map<String,String[]> names=(java.util.Map<String,String[]>)f.get(p);
-    f.set(p,new java.util.HashMap<String,String[]>(names){int n;public String[] get(Object k){if(++n==2)throw new OutOfMemoryError();return super.get(k);}});
-    boolean full=false;try{p.refresh();}catch(OutOfMemoryError e){full=true;}check(full&&p.all().size()==3,"list cut short");
-    check(p.refresh()&&p.all().size()==4&&p.all().get(0).equals("101TESTS/_DSC0004.JPG")&&!p.refresh(),"list after full memory "+p.all());
  }
  public static void main(String[] a)throws Exception{
     String on="/android/system/etc/memmap/libILDCSC_MUSASHI8Gb24m_PictureEffectPlus_00_02.so",dl=new File("../CalProbe/lib/armeabi").getAbsolutePath();
