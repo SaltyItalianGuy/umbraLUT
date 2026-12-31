@@ -343,7 +343,7 @@ final class Pieces extends PackedLut {
  void close(){
     boolean idle=true;
     if(runner!=null){runner.shutdown();try{idle=runner.awaitTermination(15,TimeUnit.SECONDS);}catch(InterruptedException e){Thread.currentThread().interrupt();idle=false;}}
-    if(!idle){note("PIECES still busy, their memory is kept");return;}
+    if(!idle){Leftover.hold(runner);note("PIECES still busy, their memory is kept");return;}
     if(link!=null)for(Link l:link)if(l!=null)l.close();link=null;if(mover!=null)mover.close();mover=null;vacate();dropRoom();dropSpare();
     for(int i=0;i<N;i++){if(piece[i]!=null)free(piece[i].buffer);piece[i]=null;}
     if(dsp!=null)try{Shooter.call(dsp,"clearProgram");}catch(Throwable e){note("Clear "+Trace.why(e));}

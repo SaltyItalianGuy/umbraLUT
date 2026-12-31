@@ -1,0 +1,30 @@
+// umbraLUT. Copyright (C) 2026 SaltyItalianGuy. GPL-3.0-only, with the additional terms in NOTICE.md.
+package cam.alder.intercept;
+import java.io.*;
+import java.nio.file.*;
+import java.util.concurrent.*;
+/** Closing, and what may stay behind. */
+public class ProcessTest {
+ private static void check(boolean b,String s){AppTest.check(b,s);}
+ static void run(File root)throws Exception{
+    leftover(root);
+    System.out.println("PASS closing and the end of a process");
+ }
+ private static void leftover(File root)throws Exception{
+    check(Leftover.rows(false,false)==1500&&Leftover.rows(false,true)==1500&&Leftover.rows(true,false)==750&&Leftover.rows(true,true)==850,"rows");
+    check(!Leftover.ends(false,false,false,"JPEG","JPEG"),"a normal end keeps the first process");
+    check(Leftover.ends(true,false,false,"RAW-LUT","RAW-LUT"),"the second process stays");
+    check(Leftover.ends(false,true,false,"JPEG","JPEG")&&Leftover.ends(false,false,true,"JPEG","JPEG")&&Leftover.ends(false,false,false,"JPEG","RAW-LUT"),"switched, failed or other mode");
+    check(Leftover.verdict(0,true,false)==Leftover.END&&Leftover.verdict(0,true,true)==Leftover.WAIT&&Leftover.verdict(1,true,false)==Leftover.STAY&&Leftover.verdict(0,false,false)==Leftover.STAY,"verdict");
+    // A RAW that is still being written when the app has closed.
+    final CountDownLatch card=new CountDownLatch(1);Thread writer=new Thread(){public void run(){try{card.await();}catch(InterruptedException e){}}};writer.start();
+    ExecutorService pool=Executors.newSingleThreadExecutor();
+    check(!Leftover.busy(),"busy at the start");Leftover.hold(writer,pool);check(Leftover.busy()&&Leftover.ends(false,false,false,"JPEG","JPEG"),"a photo is still being written");
+    pool.shutdown();pool.awaitTermination(5,TimeUnit.SECONDS);check(Leftover.busy(),"the writer still runs");
+    card.countDown();writer.join();check(!Leftover.busy()&&Leftover.ends(false,false,false,"JPEG","JPEG"),"done, but not to be used again");
+    File proc=new File(root,"proc");String[][] all={{"12","cam.alder.app\0","VmSize:\t9 kB\nVmRSS:\t   34000 kB\n"},{"13","cam.alder.app:again\0","VmRSS:\t   21000 kB\n"},{"14","cam.alder.apple\0","VmRSS:\t1 kB\n"},{"self","cam.alder.app\0",""}};
+    for(String[] x:all){File d=new File(proc,x[0]);d.mkdirs();Files.write(new File(d,"cmdline").toPath(),x[1].getBytes());Files.write(new File(d,"status").toPath(),x[2].getBytes());}
+    String s=Leftover.census(proc,"cam.alder.app");
+    check(s.contains(" / 12 cam.alder.app VmRSS: 34000 kB")&&s.contains(" / 13 cam.alder.app:again VmRSS: 21000 kB")&&!s.contains("14")&&!s.contains("self"),"census"+s);
+ }
+}

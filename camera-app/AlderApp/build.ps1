@@ -28,7 +28,7 @@ if($Simulation){$src=@($src | Where-Object {$_ -notlike '*\engine\SonyMap.java'}
 & javac -encoding ASCII -source 7 -target 7 -Xlint:-options -bootclasspath $api -d "$dir/classes" @src
 Confirm-Tool
 if(!$Simulation){
- & javac -encoding ASCII -Xlint:-options -cp "$dir/classes;$api" -d build/host host/AppTest.java
+ & javac -encoding ASCII -Xlint:-options -cp "$dir/classes;$api" -d build/host @(Get-ChildItem host -Filter *.java | ForEach-Object FullName)
  Confirm-Tool
  & java -cp "build/host;$dir/classes;$api" cam.alder.intercept.AppTest
  Confirm-Tool
