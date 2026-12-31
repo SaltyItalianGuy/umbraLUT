@@ -53,7 +53,7 @@ public final class HudView extends View {
  /** For what lies over the picture and covers all of it: photos, looks, messages. One bit each. */
  public void hide(final int bit,final boolean v){
    if(pass(new Runnable(){public void run(){hide(bit,v);}}))return;
-   int now=v?hidden|bit:hidden&~bit;if(now!=hidden){boolean other=(now==0)!=(hidden==0);hidden=now;if(other)invalidate();}
+   int now=v?hidden|bit:hidden&~bit;if(now!=hidden){boolean other=(now==0)!=(hidden==0);hidden=now;wants();if(other)invalidate();}
  }
  private int hidden;
  /** Whether a press would be ignored now. Asked on the drawing thread, so the answer is never an old one. */
@@ -67,7 +67,7 @@ public final class HudView extends View {
  public String describe(){return shutter+" "+aperture+" ISO "+iso+(isoAuto?" A":"")+" meter="+thirds;}
 
  public HudView(Context c,HudItems items){
-   super(c);this.items=items;items.attach(this);
+   super(c);this.items=items;items.attach(this);wants();
    setBackgroundColor(Color.TRANSPARENT);setWillNotDraw(false);
    p.setTypeface(Typeface.DEFAULT_BOLD);p.setStrokeJoin(Paint.Join.ROUND);
    for(int i=0;i<place.length;i++)place[i]=new RectF();
@@ -118,9 +118,12 @@ public final class HudView extends View {
    if(!metered||value!=thirds){metered=true;thirds=value;touch(HudItems.METER);}}
  public void setHistogram(final short[] y){
    if(pass(new Runnable(){public void run(){setHistogram(y);}}))return;
-   if(!items.on(HudItems.HISTOGRAM))return;
    if(HudFormat.bars(y,bars,GRAPH))touch(HudItems.HISTOGRAM);
  }
+ private volatile boolean graph;
+ private void wants(){graph=items.on(HudItems.HISTOGRAM)&&hidden==0;}
+ /** Somebody can see the histogram. Any thread. */
+ boolean wantsHistogram(){return graph;}
  /** True while a press would be ignored because the photo memory is full. Nothing shows otherwise. */
  public void setFull(boolean v){setNotice(v?WAITING:0);}
  private static final int WAITING=1,SAVED=2;private int full;
@@ -170,7 +173,7 @@ public final class HudView extends View {
  public float foot(){return foot;}
  public void itemsChanged(){
    if(pass(new Runnable(){public void run(){itemsChanged();}}))return;
-   arrange();redraw();}
+   wants();arrange();redraw();}
  public void hold(final boolean v){
    if(pass(new Runnable(){public void run(){hold(v);}}))return;
    if(v==held)return;

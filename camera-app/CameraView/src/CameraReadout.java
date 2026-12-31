@@ -73,16 +73,19 @@ public final class CameraReadout {
    }});
    listen("PreviewAnalizeListener",new Got(){public void got(String m,Object[] a)throws Exception{
      long now=SystemClock.uptimeMillis();
-     if(held||now-graphAt<GRAPH_MS)return;
+     if(held||now-graphAt<GRAPH_MS||!hud.wantsHistogram())return;
      graphAt=now;
-     Object h=a[0].getClass().getField("hist").get(a[0]);
-     short[] y=h==null?null:(short[])h.getClass().getField("Y").get(h);
+     if(hist==null)hist=a[0].getClass().getField("hist");
+     Object h=hist.get(a[0]);if(h==null)return;
+     if(light==null)light=h.getClass().getField("Y");
+     short[] y=(short[])light.get(h);
      if(y==null)return;
      if(!graphSeen){graphSeen=true;note("Histogram bins="+y.length);}
      final short[] copy=y.clone();
      ui.post(new Runnable(){public void run(){if(!closed)hud.setHistogram(copy);}});
    }});
  }
+ private volatile Field hist,light;
  private volatile int open;
  /** The shutter time in ms, or -1 for BULB. Any thread. */
  public int exposure(){return open;}
