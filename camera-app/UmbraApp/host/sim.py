@@ -57,7 +57,6 @@ ALL = [
     ('no-dsp', (0, 0, 0), 'NOPIECES', [2], 2, 0, 1, ''),
     ('fail-pour', (0, 0, 0), 'FAILPOUR', [4], 4, 0, 1, ''),
     ('bad-piece', (0, 0, 0), 'BADPIECE', [2], 2, 0, 1, ''),
-    ('two-raw', (1, 0, 0), 'TWORAW', [3], 3, 3, 1, ''),
     ('cancel', (0, 0, 0), 'CANCEL', [1], 0, 0, 1, ''),
 ]
 only = set(filter(None, a.only.split(',')))
@@ -140,6 +139,14 @@ def early():
     return finish('early', bad, f'4 starts, camera opened {opened} times, closed or stopped {n} times')
 
 
+def taken():
+    """The camera has no room for a second undeveloped photo. The app has to say so and give the camera back."""
+    bad = []; fresh((1, 0, 0), 'TWORAW'); start()
+    if not until('Camera closed', 90): bad.append('the camera was not closed')
+    if 'image memory is taken' not in log(): bad.append('no reason in the log')
+    return finish('taken', bad, 'stops with a reason')
+
+
 def run(name, plan, flags, presses, jpegs, raws, plain, words):
     bad = []; fresh(plan, flags); start()
     if not until('START ready for a photo', 90): bad.append('never ready')
@@ -170,5 +177,5 @@ sh(f'mkdir /sdcard/DCIM; mkdir /sdcard/DCIM/100MSDCF; mkdir /sdcard/A7PROBE; mkd
 there = sh(f'ls /sdcard/{a.folder}').split()
 for f in sorted(Path(a.looks).glob('GOLD*')):
     if f.name not in there: adb('push', str(f), f'/sdcard/{a.folder}/{f.name}', limit=200)
-done = [run(*s) for s in ALL if not only or s[0] in only] + [f() for f in (switch, reopen, early) if not only or f.__name__ in only]
+done = [run(*s) for s in ALL if not only or s[0] in only] + [f() for f in (switch, reopen, early, taken) if not only or f.__name__ in only]
 print(f'{sum(done)} of {len(done)} scenarios pass'); sys.exit(not all(done))
