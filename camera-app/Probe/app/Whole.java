@@ -15,21 +15,23 @@ final class Whole {
  /** Which cores they ask for: never core 0. 0 leaves it to the system, with one core. */
  static int mask(int cores){return cores<2?0:(1<<Math.min(cores,4))-2;}
  /** Every row from 0 to high-1 once, on up to crew threads. Comes back only when all of them have ended: one that is still running would
-     write into memory that is given back. Returns how many ran. */
+     write into memory that is given back. Returns how many worked. */
  static int share(final int high,int crew,final Work w)throws IOException{
-    final AtomicInteger next=new AtomicInteger();final Throwable[] bad=new Throwable[1];Thread[] t=new Thread[crew];int on=0;
+    final AtomicInteger next=new AtomicInteger(),ready=new AtomicInteger();final Throwable[] bad=new Throwable[2];Thread[] t=new Thread[crew];int on=0;
     try{for(;on<crew;on++){
        Thread x=new Thread("UmbraWhole"){public void run(){
-          try{w.begin();for(int y;(y=next.getAndAdd(JOB))<high;)w.rows(y,Math.min(JOB,high-y));}
-          catch(Throwable e){synchronized(bad){bad[0]=e;}}
+          // One that cannot begin has taken no rows, so the others do them all.
+          try{w.begin();ready.incrementAndGet();}catch(Throwable e){synchronized(bad){bad[1]=e;}return;}
+          try{for(int y;(y=next.getAndAdd(JOB))<high;)w.rows(y,Math.min(JOB,high-y));}catch(Throwable e){synchronized(bad){bad[0]=e;}}
        }};
        x.start();t[on]=x;
     }}catch(Throwable e){if(on==0)throw new IOException("No thread for the look, "+Trace.why(e));}
     boolean cut=false;
     for(int i=0;i<on;)try{t[i].join();i++;}catch(InterruptedException e){cut=true;}
     if(cut)Thread.currentThread().interrupt();
+    if(ready.get()==0)bad[0]=bad[1];
     if(bad[0]!=null)throw new IOException(Trace.why(bad[0]));
-    return on;
+    return ready.get();
  }
  /** Throws with the picture as it was, or with PARTLY in the text when some rows may have the look. */
  static String apply(Object image,final Trace log,final long lut)throws Exception{

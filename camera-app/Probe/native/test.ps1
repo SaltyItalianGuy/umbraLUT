@@ -1,5 +1,5 @@
 # umbraLUT. Copyright (C) 2026 SaltyItalianGuy. GPL-3.0-only, with the additional terms in NOTICE.md.
-# Tests the benchmark library and CalProbe's reading of RAW blocks on the PC. Needs a JDK on the PATH or in JAVA_HOME, and Zig as the C compiler.
+# Tests the benchmark library and CalProbe's reading of RAW blocks on the PC. Needs a JDK in JAVA_HOME or -Jdk, and Zig as the C compiler.
 param([Parameter(Mandatory=$true)][string]$Zig,[string]$Jdk=$env:JAVA_HOME)
 $ErrorActionPreference='Stop'
 function Confirm-Tool {if($LASTEXITCODE){throw "Tool returned $LASTEXITCODE"}}

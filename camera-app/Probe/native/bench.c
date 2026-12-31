@@ -126,7 +126,8 @@ CALL(jint,strip)(JNIEnv *e,jclass t,jlong p,jint size,jint width,jint rows,jint 
  return 0;
 }
 // ---- N4 to N7, D5 ----
-static uint8_t passed[WAYS][WIDEST/8+1];                                     // 0 not checked, 1 right, 2 wrong once, which stays
+static uint16_t passed[WAYS][WIDEST/8+1];                                    // the widest rows that were right, or WRONG once, which stays
+enum {WRONG=0xffff};
 static int column(int width,int how,int chunk){return how>=0&&how<WAYS&&chunk>=64&&chunk<=WIDEST&&!(chunk&7)&&(how||!(chunk&255)||chunk>=width);}
 CALL(jint,check)(JNIEnv *e,jclass t,jlong table,jint tablesize,jlong tiled,jint tiledsize,jlong work,jint worksize,jint width,jint how,jint chunk,jint seed){
  if(!seen())return PROCESSOR;
@@ -134,6 +135,7 @@ CALL(jint,check)(JNIEnv *e,jclass t,jlong table,jint tablesize,jlong tiled,jint 
  int line=width+24,n=8*line,r=bad(table,tablesize,LOOK_WORDS*4,4);if(!r)r=bad(work,worksize,3*n,8);
  if(!r&&how&TILED)r=bad(tiled,tiledsize,LOOK_WORDS*4,4);
  if(r)return r;
+ if(!apart(work,3*n,table,LOOK_WORDS*4)||(how&TILED&&!apart(work,3*n,tiled,LOOK_WORDS*4)))return OVERLAP;
  const uint32_t *m=(const uint32_t*)AT(table),*q=how&TILED?(const uint32_t*)AT(tiled):m;uint8_t *src=AT(work),*a=src+n,*b=a+n;uint32_t s=seed;int64_t ns[3]={0,0,0};
  bench_pattern();
  for(int row=0;row<64&&!r;row+=8){
@@ -145,7 +147,7 @@ CALL(jint,check)(JNIEnv *e,jclass t,jlong table,jint tablesize,jlong tiled,jint 
   bench_look(src,line,src,line,width,8,q,row,15,how,chunk);
   for(int y=0;y<8;y++)if(memcmp(a+y*line,src+y*line,width))r=DIFFERENT;
  }
- uint8_t *k=&passed[how][chunk/8];if(r)*k=2;else if(!*k)*k=1;
+ uint16_t *k=&passed[how][chunk/8];if(r)*k=WRONG;else if(*k<width)*k=width;          // narrow rows never reach the fast part of a loop
  return r;
 }
 static int fits(jlong p,jint size,jint at,jint stride,int width,int rows){
@@ -159,7 +161,8 @@ CALL(jlong,look)(JNIEnv *e,jclass t,jlong from,jint fromsize,jint at,jint stride
  if(!r)r=bad(table,tablesize,LOOK_WORDS*4,4);
  if(r)return r;
  if(!(from+at==to+out&&stride==outstride)&&!apart(from+at,(jlong)(rows-1)*stride+width,to+out,(jlong)(rows-1)*outstride+width))return OVERLAP;
- if(passed[how][(chunk?chunk:WIDEST)/8]!=1)return UNCHECKED;
+ if(!apart(to+out,(jlong)(rows-1)*outstride+width,table,LOOK_WORDS*4))return OVERLAP;
+ int right=passed[how][(chunk?chunk:WIDEST)/8];if(right==WRONG||right<width)return UNCHECKED;
  const uint32_t *m=(const uint32_t*)AT(table);int64_t ns[3]={0,0,0},a=nano();
  if(chunk)bench_look(AT(from)+at,stride,AT(to)+out,outstride,width,rows,m,row,15,how,chunk);
  else bench_today(AT(from)+at,stride,AT(to)+out,outstride,width,rows,m,row,15,7,2,ns);
@@ -209,6 +212,7 @@ CALL(jlong,raw)(JNIEnv *e,jclass t,jlong p,jint size,jlong table,jint tablesize,
  if(!r&&out)r=bad(out,outsize,rows*RAW_ROW,4);
  if(r)return r;
  if(out&&!apart(p,rows*RAW_W,out,rows*RAW_ROW))return OVERLAP;
+ if(!apart(out?out:p,rows*(out?RAW_ROW:RAW_W),table,RAW_BYTES))return OVERLAP;
  if(rawpassed[how]!=1)return UNCHECKED;
  int64_t a=nano();bench_raw((uint32_t*)AT(p),rows,(const uint32_t*)AT(table),RAWNOISE,row,out?AT(out):0,how);return nano()-a;
 }

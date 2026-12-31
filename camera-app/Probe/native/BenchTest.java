@@ -19,6 +19,9 @@ public final class BenchTest {
     is(Bench.look(x,N,0,G,y,N,0,G,W,8,map,T,0,Bench.TODAY,0),Bench.UNCHECKED,"look before check");
     is(Bench.raw(x,N,map,T,0,0,0,2,0),Bench.SIZE,"raw table too small");
     is(Bench.read(x,N,0,128,work,Bench.PIECE,0),Bench.UNCHECKED,"read before check");
+    is(Bench.table(map,T,1,5),0,"table");is(Bench.check(map,T,0,T,work,Bench.checkBytes(8),8,3,wide,1),0,"narrow check");
+    is(Bench.look(x,N,0,G,y,N,0,G,W,8,map,T,0,3,wide),Bench.UNCHECKED,"wide look after a narrow check");
+    is(Bench.check(map,T,0,T,map+4096,Bench.checkBytes(W),W,0,wide,1),Bench.OVERLAP,"work memory over the table");
     // Every way, all pattern rows, looks of three styles, columns of several widths, and rows that don't end on 8 pairs
     int[] chunks={64,72,512,1024,1536,3072,6000,W,wide};
     for(int style=2;style>=0;style--){
@@ -43,6 +46,7 @@ public final class BenchTest {
     is(Bench.look(x,N,0,G,y,N,0,G,W,65,map+8,T,0,0,0),Bench.SIZE,"a row too many");
     is(Bench.look(x,N,0,G,y,N-G,0,G,W,64,map+8,T,0,0,0),Bench.SIZE,"a row too many, to");
     is(Bench.look(x,N,0,G,x,N,8,G,W,8,map+8,T,0,0,0),Bench.OVERLAP,"over itself");
+    is(Bench.look(x,N,0,G,map+8,T,0,G,W,8,map+8,T,0,0,0),Bench.OVERLAP,"over the table");
     is(Bench.look(x,N,4,G,y,N,0,G,W,8,map+8,T,0,0,0),Bench.CHOICE,"byte 4");
     is(Bench.look(x,N,-8,G,y,N,0,G,W,8,map+8,T,0,0,0),Bench.CHOICE,"before the start");
     is(Bench.look(x,N,0,G,y,N,0,G,W,257,map+8,T,0,0,0),Bench.CHOICE,"too long");
@@ -69,6 +73,7 @@ public final class BenchTest {
        }
     }
     is(Bench.raw(x,R-4,raw,Bench.RAW_TABLE,0,0,0,64,0),Bench.SIZE,"RAW too short");is(Bench.raw(x,R,raw,Bench.RAW_TABLE,y,D-4,0,64,0),Bench.SIZE,"DNG too short");
+    is(Bench.raw(x,R,raw,Bench.RAW_TABLE,raw,D,0,64,0),Bench.OVERLAP,"DNG over the table");
     is(Bench.raw(x,R,raw,Bench.RAW_TABLE,x+4,D,0,64,0),Bench.OVERLAP,"DNG over the RAW");is(Bench.raw(x,R,raw,Bench.RAW_TABLE,0,0,1,64,0),Bench.CHOICE,"odd row");
     // Copies, the ring of places, reading twice
     for(int way=0;way<Bench.COPIES;way++){

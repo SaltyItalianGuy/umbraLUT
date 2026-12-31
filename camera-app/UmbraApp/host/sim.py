@@ -101,6 +101,14 @@ def armed(want, limit=60):
     return None
 
 
+def change(w):
+    # Asked again when adb lost the first time. For the way that is already there nothing happens.
+    for _ in range(3):
+        tell(f'--ei way {w}'); l = armed(WAYS[w], 40)
+        if l: return l
+    return None
+
+
 WAYS = ('JPEG', 'RAW+JPEG', 'RAW-LUT'); ROWS = (1500, 750, 850)
 
 
@@ -109,12 +117,12 @@ def switch():
     bad = []; fresh((0, 0, 0), ''); start()
     if not armed(WAYS[0], 90): bad.append('never ready')
     for w in (1, 2, 0, 1, 2, 0):
-        tell(f'--ei way {w}'); l = armed(WAYS[w])
+        l = change(w)
         if not l: bad.append(f'{WAYS[w]} not ready after a change'); break
         time.sleep(5); l = armed(WAYS[w]) or l; n = len(re.findall(r' / \d+ ', l.split('processes')[-1]))
         if n != 1: bad.append(f'{n} processes in {WAYS[w]}')
         if f'rows={ROWS[w]} ' not in l: bad.append(f'{WAYS[w]} has ' + re.search(r'rows=\d+', l)[0])
-    tell('--ei way 2'); armed(WAYS[2]); tell('--ez leave true'); time.sleep(8)
+    change(2); tell('--ez leave true'); time.sleep(8)
     return finish('switch', bad, 'seven changes of mode')
 
 
@@ -124,8 +132,8 @@ def reopen():
     for i in range(5):
         if not armed(WAYS[want], 90): bad.append(f'not ready at start {i + 1}'); break
         if i == 2:
-            want = 2; tell('--ei way 2')
-            if not armed(WAYS[2]): bad.append('RAW-LUT not ready'); break
+            want = 2
+            if not change(2): bad.append('RAW-LUT not ready'); break
         tell('--ez leave true'); start()
     armed(WAYS[want], 90); tell('--ez leave true'); time.sleep(8)
     return finish('reopen', bad, 'five times closed and opened')

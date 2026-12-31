@@ -54,7 +54,8 @@ final class Bench {
 
  // ---- N2, size and speed of the caches ----
  /** Time for steps reads, each of which has to wait for the one before. They go in random order through all places that are step bytes apart
-     in the first span bytes, and overwrite them. Step 32: caches. Step 4096+32: also the page lists. span at most 4 MB, steps at most 2000000. */
+     in the first span bytes, and overwrite them. Step 32: caches. Step 4096+32: also the page lists, from a span of about 64 KB on, because fewer places
+     say nothing. span at least two steps and at most 4 MB, steps at most 2000000. */
  static native long chase(long p,int size,int span,int step,int steps);
 
  // ---- N3, what a call costs ----
@@ -78,8 +79,8 @@ final class Bench {
  /** Bytes of work memory for check(). */
  static int checkBytes(int width){return 24*(width+24);}
  /** Compares a way with the plain code on all 64 rows of the pattern with random and extreme bytes, into another place and in place, and looks
-     for bytes written between the rows. 0: every byte the same. look() refuses a way and chunk before this. Run it with tables of style 1
-     and 2. A way that failed once stays refused until the app ends. tiled: made by tile() from table, only for TILED, else 0. */
+     for bytes written between the rows. 0: every byte the same. look() refuses a way and chunk before this, and rows wider than the ones checked. Run it
+     with tables of style 1 and 2. A way that failed once stays refused until the app ends. tiled: made by tile() from table, only for TILED, else 0. */
  static native int check(long table,int tableSize,long tiled,int tiledSize,long work,int workSize,int width,int how,int chunk,int seed);
  /** The look on rows (at most 256), from byte at of one memory to byte out of another, or in place. A call is one job: for N7 call it with
      8, 16 or 32 rows from several threads. table: the tiled one for TILED, a wrong one gives wrong colours.
