@@ -427,8 +427,9 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
    if(out){if(down)leave();return true;}
    if(x==null)return true;
    if(x.done){
-     // Try again after a problem.
-     if(centre&&down&&x.failed&&x.cleaned&&looks.ready){x.failed=false;worker.post(new Runnable(){public void run(){if(shooter==x)next();}});}
+     // Try again after a problem. After a change of mode that needs the other process, so this one closes and starts it.
+     if(centre&&down&&x.failed&&x.cleaned&&!x.releaseFailed&&switching){x.failed=false;close();}
+     else if(centre&&down&&x.failed&&x.cleaned&&!x.releaseFailed&&looks.ready){x.failed=false;worker.post(new Runnable(){public void run(){if(shooter==x)next();}});}
      return true;
    }
    if(half){
@@ -550,7 +551,7 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
      if(!trouble){c.drawText("Saving the last photos",40*k,y+10*k,p);return;}
      float at=y+10*k;
      for(String line:wrap(p,s.subtitle,getWidth()-80*k)){c.drawText(line,40*k,at,p);at+=22*k;}
-     if(!s.stuck){p.setColor(0xffffffff);c.drawText("Centre: try again     Bin: close the app",40*k,at+16*k,p);}
+     if(!s.stuck){p.setColor(0xffffffff);c.drawText(s.releaseFailed?"Bin: close the app":"Centre: try again     Bin: close the app",40*k,at+16*k,p);}
    }
  private String was="";
    private boolean shows(Shooter s){

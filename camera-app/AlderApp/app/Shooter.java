@@ -61,7 +61,9 @@ final class Shooter {
  boolean single(){return one;}
  boolean simulated(){return screen.simulated();}
  private String shortOf;
- private boolean pending,registered,sharing,releaseFailed;
+ private boolean pending,registered,sharing;
+ /** The camera could not be given back. Only switching it off and on helps then. */
+ volatile boolean releaseFailed;
  private int width,height;
  private static String map;
  private Watch watch;
