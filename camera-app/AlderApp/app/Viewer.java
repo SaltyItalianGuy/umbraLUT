@@ -91,6 +91,7 @@ final class Viewer extends View {
    job=0;long now=SystemClock.uptimeMillis();
    if(rests(open,listed,app.saving())){again=0;return;}
    if(refresh||again>0&&now>=again&&(again=0)==0&&relist){refresh=false;relist=false;again=0;job=LIST;return;}
+   if(!open)return;
    for(int k=0;k<7&&job==0;k++)want(at+(k==0?0:k==1?way:k==2?2*way:k==3?-way:(k-1)*way),true);
    for(int k=6;k<12&&job==0;k++)want(at+k*way,false);
  }
