@@ -637,7 +637,7 @@ final class Shooter {
     // Only for the one photo: with an older JPEG still open, the RAW found would be the older one.
     boolean alone;synchronized(saves){alone=saves.size()==1;}
     if(!go&&plan.raw&&alone)try{String s;synchronized(checkCard){s=checkCard.rawDone();}if(s!=null){go=true;log.line("RAW file complete first, "+s+" ms="+(now()-requested));}}catch(Exception e){log.line("RAW file "+Trace.why(e));}
-    if(!go){h.postDelayed(this,40);return;}
+    if(!go){log.beat();h.postDelayed(this,40);return;}
     saving=false;readyAt=now();log.mark("FREE ready again ms="+(readyAt-requested)+(plan.raw?" with RAW":" one at a time"));screen.settle();kept=false;tally();tell();again(0);
  }};
  private boolean grade(Object image,int n,Looks.Look l){
