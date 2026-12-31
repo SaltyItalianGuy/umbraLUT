@@ -94,7 +94,7 @@ public final class CameraReadout {
  private volatile Integer raw;
  private volatile int asked,sony;
  private long meterAt;
- private int meterLines;
+ private int meterLines,shownBar=Integer.MIN_VALUE;
  /** What the dial asks for, in thirds. The meter follows at once, before the camera has taken it over. */
  void asks(int thirds){if(thirds!=asked){asked=thirds;meter(true);}}
  /** automatic: the camera sets some of the exposure. set: Sony's own compensation now, in thirds. */
@@ -113,6 +113,7 @@ public final class CameraReadout {
      meterLines++;meterAt=now;
      if(log!=null)log.line("Meter raw="+r+" dial="+asked+" sony="+sony+" shown="+bar+(automatic?" automatic":" manual"));
    }
+   if(bar==shownBar)return;shownBar=bar;
    ui.post(new Runnable(){public void run(){if(!closed)hud.setMeter(bar);}});
  }
  /** After a wheel turn. AUTO keeps the value the camera picked until it reports another. */

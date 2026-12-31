@@ -3,7 +3,7 @@ package cam.alder.view;
 
 import android.hardware.Camera;
 import android.os.*;
-import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.*;
 import java.util.*;
 
 /**
@@ -293,11 +293,14 @@ public final class CameraControls {
  }
  public void onChange(Runnable r){changed=r;}
 
+ /** Looked up once, the dial is asked every second. */
+ private volatile Method ask;private volatile Field valid,status;
  private Integer position(){
    try{
-     Object s=Class.forName(INPUT).getMethod("getKeyStatus",Integer.TYPE).invoke(null,EV_DIAL);
-     if(s==null||s.getClass().getField("valid").getInt(s)!=1)return null;
-     return Wheels.dialPosition(s.getClass().getField("status").getInt(s));
+     if(ask==null)ask=Class.forName(INPUT).getMethod("getKeyStatus",Integer.TYPE);
+     Object s=ask.invoke(null,EV_DIAL);if(s==null)return null;
+     if(valid==null)valid=s.getClass().getField("valid");if(status==null)status=s.getClass().getField("status");
+     return valid.getInt(s)!=1?null:Wheels.dialPosition(status.getInt(s));
    }catch(Throwable e){return null;}
  }
  private String pair(Object m)throws Exception{android.util.Pair<?,?> p=(android.util.Pair<?,?>)get(m,"getShutterSpeed");return p.first+"/"+p.second;}
