@@ -13,9 +13,9 @@ From the main folder, after [Building](../../docs/BUILDING.md):
 | `./camera-app/Probe/build.ps1` | `build/release/Probe.apk` |
 | `./camera-app/Probe/build.ps1 -Simulation` | `build/mock/Probe.apk` for an Android 2.3.3 emulator, `cam.umbra.probesim` |
 
-Parameters are the same as for umbraLUT: `-Sdk`, `-Keystore`, `-Alias`, `-Password`. `../api10.jar` and `../CalProbe/lib/armeabi/libstrip.so` have to be there.
+Parameters are the same as for umbraLUT: `-Sdk`, `-Keystore`, `-Alias`, `-Password`. `../api10.jar` and `../CalProbe/lib/armeabi/libstrip.so` have to be there. Node.js makes the built-in look with Umbra Lab's own code. The first time that takes up to a minute, afterwards it is kept in `../UmbraApp/build/looks`.
 
-The build takes umbraLUT's sources as they are (`UmbraApp/app`, `UmbraApp/engine`, `CameraView/src`) and changes nothing outside this folder. Only `Trace.java` is copied, with another folder and file name. New files are found by themselves:
+The build takes umbraLUT's sources as they are (`UmbraApp/app`, `UmbraApp/engine`, `UmbraApp/test/Builtin.java`, `CameraView/src`) and changes nothing outside this folder. Only `Trace.java` is copied, with another folder and file name. New files are found by themselves:
 
 | Put it in | It becomes |
 |---|---|
@@ -35,6 +35,8 @@ adb shell am broadcast -a probe.sim --ei scan 108 --ei times 3 --ez screen true
 ## On the camera
 
 Up, down and the dials choose, the centre button runs, MENU or the bin leaves. "Next test" and "Run all without photos" stand on top. A test with a photo always asks first.
+
+P3 and P4 need a look. They take the first one in the folder `UMBRA` on the card. **When there is none that works, the Probe copies its own there**, Gold 200 with a fixed 5500 K (`GOLD55`, 4.4 MB). This happens before the camera opens, with a record in the journal and under the guard. A file that is there already is never changed. When the card is full, the test only says that it needs a look. The other tests write nothing outside `UPROBE`, except photos.
 
 A test that froze is left out from then on. Holding MENU for 3 seconds on it unlocks it. After two freezes only the facts can run. The journal remembers this, and what has passed, until the `JOUR` files are taken off the card. On another camera than the ILCE-7 only the facts are there, and the code of the other tests is not even loaded.
 

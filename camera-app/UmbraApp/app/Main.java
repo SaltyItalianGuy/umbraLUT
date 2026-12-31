@@ -131,10 +131,12 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
    next();
  }
  private Thread loader;
- /** For the simulation, which can make this slow. */
- protected void waits(){}
+ /** For the test build and the simulation, before the looks are read. */
+ protected void before(Sd.Session card){}
+ /** For the test build: what the camera has to wait for before it opens. The watch runs already. On the camera's thread. */
+ protected void opens(){}
  private void load(){
-   log.open(card,getFilesDir());waits();
+   log.open(card,getFilesDir());before(card);
    samples.card(card.root);try{looks.open(card.root,plan.raw&&plan.lut);}catch(Throwable e){log.mark("Looks "+Trace.why(e));}
    if(exiting)return;
    if(!looks.ready){lost=true;Shooter s=shooter;if(s!=null)s.unusable();return;}

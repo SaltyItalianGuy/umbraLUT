@@ -157,6 +157,14 @@ def taken():
     return finish('taken', bad, 'stops with a reason')
 
 
+def builtin():
+    """A card without looks. The app copies its own ones and uses them at once, also in RAW-LUT."""
+    good = []
+    for name, plan, raws in (('builtin-jpeg', (0, 0, 0), 0), ('builtin-lut', (1, 1, 0), 1)):
+        sh(f'rm /sdcard/{a.folder}/*'); good.append(run(name, plan, '', [1], 1, raws, 0, 'BUILT-IN looks copied: GOLD55'))
+    return all(good)
+
+
 def run(name, plan, flags, presses, jpegs, raws, plain, words):
     bad = []; fresh(plan, flags); start()
     if not until('START ready for a photo', 90): bad.append('never ready')
@@ -188,5 +196,5 @@ sh(f'mkdir /sdcard/DCIM; mkdir /sdcard/DCIM/100MSDCF; mkdir /sdcard/A7PROBE; mkd
 there = sh(f'ls /sdcard/{a.folder}').split()
 for f in sorted(Path(a.looks).glob('GOLD*')):
     if f.name not in there: adb('push', str(f), f'/sdcard/{a.folder}/{f.name}', limit=200)
-done = [run(*s) for s in ALL if not only or s[0] in only] + [f() for f in (switch, reopen, early, taken) if not only or f.__name__ in only]
+done = [run(*s) for s in ALL if not only or s[0] in only] + [f() for f in (switch, reopen, early, taken, builtin) if not only or f.__name__ in only]
 print(f'{sum(done)} of {len(done)} scenarios pass'); sys.exit(not all(done))

@@ -28,6 +28,7 @@ class Main {
  boolean exiting(){return exiting;}
  boolean unlucky(){return exiting;}
  boolean simulated(){return true;}
+ void opens(){}
  byte[] front()throws IOException{return java.nio.file.Files.readAllBytes(front.toPath());}
  void awake(boolean on){HostRun.awake=on;}
  void opened(Object ex,Camera camera){viewed=true;}

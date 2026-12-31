@@ -13,6 +13,7 @@ The app that runs on the Sony a7 (ILCE-7), version 0.19.1. In the camera's app l
 | `UmbraApp/sample` | The landscape in the look menu, and the script that makes it from any photo |
 | `UmbraApp/host` | The tests on the PC |
 | `UmbraApp/mock` | The simulated camera |
+| `UmbraApp/test` | Only in the test build and the simulation: looks for a card that has none |
 | `CalProbe` | The fast loops in C |
 | `CameraView` | The screen while shooting |
 

@@ -31,6 +31,7 @@ For people and AI agents who want to change something. Read this page first, the
 | RAW files | `RawOut.java`, `Header.java`, `Dng.java` in `camera-app/UmbraApp/engine` | |
 | The screen while shooting, buttons | `camera-app/CameraView`, `camera-app/UmbraApp/app/Main.java` | |
 | The fast loops | `camera-app/CalProbe` (C) | |
+| The looks inside the test apps | `camera-app/UmbraApp/test` | [Building](docs/BUILDING.md#camera-app) |
 | Tests on the camera, other cameras | `camera-app/Probe` | its [README](camera-app/Probe/README.md), [Other cameras](docs/OTHER-CAMERAS.md) |
 | Installing by USB | `desktop/installer`, `web/helper` | [Building](docs/BUILDING.md) |
 

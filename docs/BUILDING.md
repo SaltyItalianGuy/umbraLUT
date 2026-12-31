@@ -6,7 +6,7 @@ Everything is built on Windows with PowerShell. The parts are separate, so you o
 |---|---|
 | Umbra Lab in the browser | Node.js 22 or newer |
 | Umbra Lab for Windows, installer | Node.js, Windows 10 or 11, Python 3.12 (64 bit), a finished camera app |
-| Camera app | JDK 17, Python 3, Android build tools 34.0.0, Android platform 10, NDK r16b |
+| Camera app | JDK 17, Python 3, Android build tools 34.0.0, Android platform 10, NDK r16b. For `-Test`, `-Simulation` and Umbra Probe also Node.js |
 
 ## Tests without building anything
 
@@ -33,9 +33,11 @@ The app is then `camera-app/UmbraApp/build/release/Umbra.apk`.
 
 | Switch | What it does |
 |---|---|
-| `-Test` | The same app as **Umbra Test**, with a package of its own, in `build/test`. It can sit beside a released one |
+| `-Test` | The same app as **Umbra Test**, with a package of its own and two looks inside, in `build/test`. It can sit beside a released one |
 | `-Simulation` | A version with a pretend camera for the Android 2.3.3 emulator, in `build/mock` |
 | `-Sdk` | The folder of the Android SDK, when it isn't in the usual place |
+
+**The looks inside the test apps.** With no usable look in the folder `UMBRA` on the card, Umbra Test copies Gold 200 at 5500 K (`GOLD55`) and Gold 200 (`GOLD200`) there when it starts, 25.6 MB, and chooses the first. Umbra Probe has only `GOLD55`, 4.4 MB. The simulations do the same. The camera opens after the copy, and the watch closes the app when the card hangs. A file that is there already is never changed. When the card is full, the app says NO LOOKS as usual, and a locked card is refused as before. The looks stay on the card, so other versions of the app and Umbra Lab see them too. The released app has none of this. `UmbraApp/test` holds the code, and `looks.js` in it makes the looks from `desktop` during the build. That can take more than a minute, and is kept in `build/looks`.
 
 It is signed with Android's usual debug key. `-Keystore`, `-Alias` and `-Password` choose another one. **Your build cannot replace an installed original.** Remove that one first, or better, build with `-Test`.
 

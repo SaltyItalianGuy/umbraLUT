@@ -16,7 +16,7 @@ import com.sony.scalar.meta.Histogram;
  * For closing and for the second process, also while no camera is open:
  * --ei way 2 changes the shooting mode (0 JPEG, 1 RAW + JPEG, 2 RAW-LUT) as closing the menu does, with --ez menu true the menu stays open instead,
  * --ez leave true is the bin, --ez state true writes a line to logcat, tag SIM. A7PROBE/NOSETUP on the card skips the first-time setup. */
-public class SimMain extends Main {
+public class SimMain extends TestMain {
  protected Class<?> twin(){return SimAgain.class;}
  boolean simulated(){return true;}
  {CardCheck.FULL=1;}
@@ -65,7 +65,7 @@ public class SimMain extends Main {
    java.io.File f=new java.io.File(Environment.getExternalStorageDirectory(),"A7PROBE/LOWMEM");Spare.less=0;
    if(f.exists())Spare.less=Math.max(0,Spare.room()-(int)f.length());return super.front();
  }
- protected void waits(){if(new java.io.File(Environment.getExternalStorageDirectory(),"A7PROBE/SLOWLOOKS").exists())SystemClock.sleep(4000);}
+ protected void before(Sd.Session card){if(new java.io.File(Environment.getExternalStorageDirectory(),"A7PROBE/SLOWLOOKS").exists())SystemClock.sleep(4000);super.before(card);}
  protected void backdrop(FrameLayout root){
    root.setBackgroundColor(Color.BLACK);
    scene=new ImageView(this);scene.setScaleType(ImageView.ScaleType.FIT_START);scene.setBackgroundColor(Color.BLACK);
