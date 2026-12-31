@@ -68,6 +68,8 @@ final class Solo implements Order {
     final int n=this.n;
     saver=new Thread("AlderSmall"){public void run(){
        try{
+          // The RAW files failed after this photo was asked for. Then the full picture is all there will be of it.
+          if(raw.dead()){keeper=image;image=null;s.noRaw(n);save(n,"");return;}
           // With an area free, the tiny picture could end up there and leave no room for the save.
           int free=2-pieces.areas();
           try{if(free>0)pieces.occupy(free);keeper=s.scale(image,624,416);}
