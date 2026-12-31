@@ -1,4 +1,4 @@
-name: Problem with Umbra Studio or the installer
+name: Problem with Umbra Lab or the installer
 description: Something doesn't work on the computer
 labels: [bug]
 body:
@@ -6,7 +6,7 @@ body:
     id: program
     attributes:
       label: Which program?
-      options: [Umbra Studio for Windows, Umbra Studio in the browser, umbraLUT Installer]
+      options: [Umbra Lab for Windows, Umbra Lab in the browser, umbraLUT Installer]
     validations: {required: true}
   - type: input
     id: system

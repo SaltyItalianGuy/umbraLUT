@@ -4,7 +4,7 @@ For people who want to read or write them in their own program.
 
 ## The look, ALT2
 
-`ALDER\NAME.ALT`, 2317894 bytes, all numbers little endian. Written by `writeLook2` in `engine.js`. Camera apps before 0.15 refuse it, so Studio sends it only when `ALDER\APP.TXT` contains `look 2`.
+`UMBRA\NAME.ALT`, 2317894 bytes, all numbers little endian. Written by `writeLook2` in `engine.js`. Camera apps before 0.15 refuse it, so Studio sends it only when `UMBRA\APP.TXT` contains `look 2`.
 
 | Byte | Content |
 |---|---|
@@ -76,7 +76,7 @@ For each entry of the table:
 The RAW places at 320 are 64 for red, 128 for green and 64 for blue.
 
 ## Finished RAW tables ("ALR1", look 3)
-With `look 3` in `APP.TXT` (camera app 0.16 and newer) Studio sends `ALDER\NAME.ALR` too. The app ignores the look cube and the tuning numbers in the `.ALT`; Studio still needs the cube to open such a file again. "RAW calculation" above is what Studio does (`rawTable` in `engine.js`), straight from the look, without the 33-step cube.
+With `look 3` in `APP.TXT` (camera app 0.16 and newer) Studio sends `UMBRA\NAME.ALR` too. The app ignores the look cube and the tuning numbers in the `.ALT`; Studio still needs the cube to open such a file again. "RAW calculation" above is what Studio does (`rawTable` in `engine.js`), straight from the look, without the 33-step cube.
 
 | Byte | Content |
 |---|---|

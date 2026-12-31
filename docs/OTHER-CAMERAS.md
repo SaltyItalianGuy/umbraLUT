@@ -14,15 +14,22 @@ The camera has to accept apps (PlayMemories Camera Apps). The [device list of fw
 | Camera | App platform | Photo | How far away it looks (our guess) |
 |---|---|---|---|
 | **a7** | 2.3 | 24 MP | Works |
-| a6000 | 2.4 | 24 MP | Closest: same chip family, same size of photo |
-| a7R | 2.3 | 36 MP | Same generation, but a photo needs about 72 MB, and our areas have 48 |
-| a7S | 2.6 | 12 MP | Smaller photos, other way of saving |
-| a5100, a7 II, a6300, a6500 | 2.7 to 2.17 | 24 MP | Same size of photo, but newer Sony software with another way of saving |
+| a6500 | 2.17 | 24 MP | Has a memory table on board that an app can use, and photos of our size. Newer Sony software with another way of saving |
+| a7S | 2.6 | 12 MP | Table on board, smaller photos, other way of saving |
+| a7S II, RX100 III to V, RX10 II | 2.6 to 2.16 | 12 to 20 MP | Table on board, much else would be new |
+| a7R, a7R II | 2.3, 2.15 | 36 and 42 MP | Table on board, but one photo needs about 72 MB and more, and our areas have 48 |
+| a6000 | 2.4 | 24 MP | Same chip family and same size of photo, but **no usable table on board** |
+| a5100, a7 II, a6300 | 2.7 to 2.17 | 24 MP | The same: no usable table on board |
 | a5000 | 2.3 | 20 MP | Less image memory |
-| a7R II, a7S II, RX100 III to V and others | 2.6 to 2.16 | different | Much would be new |
 | NEX-5R, 5T, 6 | 1.1 | 16 MP | Older chip, probably a different app |
 
 Platforms come from the fwtool list. What it says about memory and saving comes from the [research of Sony LUT Camera](https://github.com/EnglandLobster/sony-lut-camera/tree/main/docs/compatibility) (in Chinese), which read it from Sony's firmware. We checked none of it on a camera.
+
+**The memory table decides.** Sony's `CameraSequence` needs a file that says how the image memory is divided (`MEMORY_MAP_FILE`). Without one the shutter never fires. Some cameras have a suitable file in `/etc/memmap`, others only came with it inside a Sony app. Those files belong to Sony, so we don't pass them on. A camera without its own needs a table made from numbers, as `chip/areas.py` does for the a7.
+
+### What already exists here
+
+[Umbra Probe](../camera-app/Probe) can help with step 1 below on any camera with app support: its FACTS tests only read. It also holds a way to take **one photo at a time with a look, for photos of any size** (`Whole`, `Frame`, `Bodies` and `BodyMap` in `camera-app/Probe/app`). It asks the camera for the size and the row length instead of assuming the a7's. It was tested on the PC with pretend photos of other sizes, and its tests with the camera are locked to the ILCE-7. The normal app doesn't contain it, so the a7 loses nothing.
 
 ## What only fits the a7
 
@@ -43,9 +50,9 @@ Platforms come from the fwtool list. What it says about memory and saving comes 
 | The front of a RAW file, and the name in a DNG | `raw/FRONT.BIN`, `engine/Header.java`, `Dng.java` | A RAW of that camera, cleaned with `raw/neutral.py`, which expects the a7's layout |
 | Buttons, dials and the size of the screen | `CameraView`, `app/Main.java` | The numbers of the keys. Many cameras have fewer dials |
 
-Paths are inside `camera-app/AlderApp`, except `CalProbe` and `CameraView`, which are beside it.
+Paths are inside `camera-app/UmbraApp`, except `CalProbe` and `CameraView`, which are beside it.
 
-### In Umbra Studio and the installers
+### In Umbra Lab and the installers
 
 | What | Where |
 |---|---|
@@ -62,7 +69,7 @@ Each step is its own small app or build. Go on only when the one before worked s
 
 1. **Only read.** An app that takes no photo and asks for no image memory. It writes to the card: the model, `device.memory` and `mem.rawimage.size.in.mega.pixel` from `ScalarProperties`, the file names in `/etc/memmap`, `/proc/cpuinfo`, `/proc/meminfo`, the picture sizes, and which of Sony's classes exist.
 2. **One photo, no look**, with the camera's own division of the memory. Log the size, the row length and the memory size of the developed photo.
-3. **One photo with a look**, still one at a time. Compare it with the same look in Umbra Studio.
+3. **One photo with a look**, still one at a time. Compare it with the same look in Umbra Lab.
 4. **Saving**: how long after `storeImage` the file is complete, and what happens with an error in between.
 5. **The live view and the settings**: do the camera's own settings come back after closing?
 6. **Quick photos last.** They need the divided memory, the chip program and the promised saves. This is where the a7 froze most often.

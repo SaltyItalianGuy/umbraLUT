@@ -1,6 +1,6 @@
 # Grain and halation, version 1.1
 
-> Umbra Studio has this. The camera app 0.19.1 does not apply it yet, so the camera part below describes planned work, and its times are estimates.
+> Umbra Lab has this. The camera app 0.20.0 does not apply it yet, so the camera part below describes planned work, and its times are estimates.
 
 Studio's code is [film.js](../desktop/film.js). `film.h`, the version for the camera, is not in this repository yet. [M] measured, [E] estimated. Nothing has run on an a7 yet.
 

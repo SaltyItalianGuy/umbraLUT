@@ -87,4 +87,4 @@ Closing the app doesn't end such a freeze, because the block is inside Sony's so
 
 - The camera falls asleep 60 seconds after the last press, also during a save. `FLAG_KEEP_SCREEN_ON` doesn't prevent that.
 - Keep the 20 second limit that closes the app when the camera stops answering, and start it before the camera is opened.
-- The simulated camera in `camera-app/AlderApp/mock` checks many of these rules. It proves logic only and says nothing about freezes, speed or colours.
+- The simulated camera in `camera-app/UmbraApp/mock` checks many of these rules. It proves logic only and says nothing about freezes, speed or colours.

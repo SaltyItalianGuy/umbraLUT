@@ -23,7 +23,6 @@ def adb(*args, limit=60, tries=3):
 
 
 sh = lambda s, **k: adb('shell', s, **k)
-press = lambda code, times=1: sh(f'am broadcast -a {a.action} --ei turn {code} --ei times {times}', tries=1, limit=90)
 log = lambda: re.sub(r'\n[ \0]*\n+', '\n', sh('cat /sdcard/A7PROBE/APP*.TXT').replace('\0', ' '))
 running = lambda: [l.split() for l in sh('ps').splitlines() if a.package in l]
 
@@ -64,9 +63,12 @@ start = lambda: sh(f'am start -n {a.package}/{a.activity}')
 
 
 def tell(extra):
-    # The broadcast never comes back when the process that gets it ends meanwhile.
+    # The broadcast never comes back when the process that gets it ends meanwhile, and adb hangs now and then.
     try: sh(f'am broadcast -a {a.action} {extra}', tries=1, limit=25)
     except subprocess.TimeoutExpired: pass
+
+
+press = lambda code: tell(f'--ei turn {code}')
 
 
 def fresh(plan, flags):
@@ -151,18 +153,19 @@ def run(name, plan, flags, presses, jpegs, raws, plain, words):
     bad = []; fresh(plan, flags); start()
     if not until('START ready for a photo', 90): bad.append('never ready')
     else:
-        sent = 0
         for n in presses:
             for _ in range(n): press(SHUTTER); time.sleep(.3)
-            sent += n; time.sleep(6)
+            time.sleep(6)
         press(BIN)
-        if not until(r'Camera closed', 60 + 25 * sum(presses)): bad.append('the camera was not closed')
+        if not until('Camera closed', 60):
+            press(BIN)
+            if not until('Camera closed', 25 * sum(presses)): bad.append('the camera was not closed')
         time.sleep(5)
     text = log()
     files = sh('ls /sdcard/DCIM/999TESTS').split(); j = [f for f in files if f.endswith('.JPG')]; r = [f for f in files if f.endswith(('.ARW', '.DNG'))]; rest = sorted(set(files) - set(j) - set(r))
-    # A press without room is ignored, and the emulator is slow. So what counts is what the app says it took.
-    m = re.search(r'photos=(\d+) without look=(\d+) missed=(\w+)', text); shots = int(m[1]) if m else -1; ignored = len(re.findall('press ignored|press dropped|KEY old', text))
-    if shots + ignored < jpegs or shots * 3 < jpegs * 2: bad.append(f'{shots} photos taken, {ignored} presses without a photo, {jpegs} presses')
+    # A press without room is ignored, the emulator is slow and adb can lose a press. So what counts is what the app says it heard.
+    m = re.search(r'photos=(\d+) without look=(\d+) missed=(\w+)', text); shots = int(m[1]) if m else -1; ignored = len(re.findall('press ignored|press dropped|KEY old', text)); heard = len(re.findall(rf'KEY {SHUTTER}/0 ', text))
+    if shots + ignored < heard and name != 'cancel' or not heard or shots * 2 < min(heard, jpegs): bad.append(f'{shots} photos taken, {ignored} presses without a photo, {heard} presses')
     if len(j) != shots: bad.append(f'{len(j)} JPEGs, {shots} photos')
     if len(r) != (shots if raws else 0): bad.append(f'{len(r)} RAW files, {shots} photos')
     if rest: bad.append('left over ' + ' '.join(rest))

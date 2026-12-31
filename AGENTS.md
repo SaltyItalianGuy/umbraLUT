@@ -10,7 +10,7 @@ For people and AI agents who want to change something. Read this page first, the
 
 ### Rules for AI agents
 
-- Never install anything on a connected camera, and never run `desktop/installer/install.py`, `Umbra-Studio.exe` or `umbraLUT-Installer.exe` as a test. They act on whatever camera or card is plugged in. The automatic tests use a pretend one. The owner of the camera installs a build themself.
+- Never install anything on a connected camera, and never run `desktop/installer/install.py`, `Umbra-Lab.exe` or `umbraLUT-Installer.exe` as a test. They act on whatever camera or card is plugged in. The automatic tests use a pretend one. The owner of the camera installs a build themself.
 - Say exactly what you tested: on the PC, in the simulation, or on a real camera. "Works" without that is not an answer.
 - Don't guess numbers. Mark every one as measured (which version, how many photos), calculated or estimated.
 - Before a build for a real camera, write down what is new, what you expect, what could freeze, and how many photos the test needs. Keep that number small. Shutters wear out.
@@ -23,19 +23,20 @@ For people and AI agents who want to change something. Read this page first, the
 |---|---|---|
 | Colours, matching, the table for the camera | `desktop/engine.js`, the same again in `desktop/gpu.js` | [How it works](docs/HOW-IT-WORKS.md) |
 | Opening LUTs and presets | `desktop/luts.js` | |
-| Umbra Studio's window | `desktop/index.html`, `app.js`, `style.css` | [desktop](desktop/README.md) |
+| Umbra Lab's window | `desktop/index.html`, `app.js`, `style.css` | [desktop](desktop/README.md) |
 | The version for the browser | `web/` | [web](web/README.md) |
-| The files on the card | `desktop/engine.js` writes, `camera-app/AlderApp/engine/LookFile.java` and `RawLook.java` read | [The look file](docs/LOOK-FILE.md) |
-| Shooting and saving | `camera-app/AlderApp/app/Shooter.java`, `Five.java` (JPEG, RAW + JPEG), `Solo.java` (RAW-LUT) | [Notes about the a7](docs/CAMERA-NOTES.md), all of it |
-| Memory of the image chip | `camera-app/AlderApp/engine/Pieces.java`, `Direct.java`, `camera-app/AlderApp/chip` | the same, and [chip](camera-app/AlderApp/chip/README.md) |
-| RAW files | `RawOut.java`, `Header.java`, `Dng.java` in `camera-app/AlderApp/engine` | |
-| The screen while shooting, buttons | `camera-app/CameraView`, `camera-app/AlderApp/app/Main.java` | |
+| The files on the card | `desktop/engine.js` writes, `camera-app/UmbraApp/engine/LookFile.java` and `RawLook.java` read | [The look file](docs/LOOK-FILE.md) |
+| Shooting and saving | `camera-app/UmbraApp/app/Shooter.java`, `Five.java` (JPEG, RAW + JPEG), `Solo.java` (RAW-LUT) | [Notes about the a7](docs/CAMERA-NOTES.md), all of it |
+| Memory of the image chip | `camera-app/UmbraApp/engine/Pieces.java`, `Direct.java`, `camera-app/UmbraApp/chip` | the same, and [chip](camera-app/UmbraApp/chip/README.md) |
+| RAW files | `RawOut.java`, `Header.java`, `Dng.java` in `camera-app/UmbraApp/engine` | |
+| The screen while shooting, buttons | `camera-app/CameraView`, `camera-app/UmbraApp/app/Main.java` | |
 | The fast loops | `camera-app/CalProbe` (C) | |
+| Tests on the camera, other cameras | `camera-app/Probe` | its [README](camera-app/Probe/README.md), [Other cameras](docs/OTHER-CAMERAS.md) |
 | Installing by USB | `desktop/installer`, `web/helper` | [Building](docs/BUILDING.md) |
 
-Some names are older than the program: Alder is umbraLUT's first name. The package `cam.alder.app`, the folder `ALDER` and the look files keep it, because installed apps and saved looks depend on it.
+The looks lie in the folder `UMBRA` on the card. The look files keep their endings `.ALT`, `.ALR` and `.ALD`, because saved looks depend on them.
 
-`Umbra-Studio.html` is made by `web/build.js`. Change the parts, never that file.
+`Umbra-Lab.html` is made by `web/build.js`. Change the parts, never that file.
 
 ## Hard limits of the camera app
 
@@ -60,10 +61,11 @@ Each one was learnt on a real a7, some by freezing it. The [notes](docs/CAMERA-N
 |---|---|
 | Anything in `desktop` or `web` | `node --test desktop/test/*.test.js` |
 | `engine.js` or `gpu.js` | also `node desktop/test/gpu.js` |
-| `web`, or Studio's window | `node web/build.js`, then `node web/test/page.js photo.jpg folder file` |
+| `web`, or Umbra Lab's window | `node web/build.js`, then `node web/test/page.js photo.jpg folder file` |
 | The installer | `node web/test/helper.js folder`, after a build with `-Test` (pretend camera) |
-| The camera app | `./camera-app/AlderApp/build.ps1` builds it and runs its tests on the PC |
-| Shooting, saving, memory | also `./camera-app/AlderApp/build.ps1 -Simulation`, in an Android 2.3.3 emulator |
+| The camera app | `./camera-app/UmbraApp/build.ps1` builds it and runs its tests on the PC |
+| Shooting, saving, memory | also `./camera-app/UmbraApp/build.ps1 -Simulation`, in an Android 2.3.3 emulator, and `./camera-app/UmbraApp/host/harness/harness.ps1` |
+| `camera-app/CalProbe` | also `./camera-app/Probe/native/test.ps1 -Zig folder -Jdk folder` |
 
 **What the simulation can't tell you:** speed, colours, and whether the camera freezes. It contains only what we believed when we wrote it. Use it for the order of steps, for errors at bad moments, and for closing with photos waiting.
 
@@ -87,8 +89,8 @@ Each one was learnt on a real a7, some by freezing it. The [notes](docs/CAMERA-N
 | | State |
 |---|---|
 | Installer on a real camera | Never tried |
-| RAW-LUT as ARW in 0.19.1 | Not run yet |
-| LITTLE MEMORY after opening the app again | A second process of the app stays behind after a mode change |
-| Grain and halation on the camera | [The calculation](docs/GRAIN-AND-HALATION.md) is written down, 0.19.1 doesn't have it |
+| RAW-LUT as ARW | Not run on a camera yet. 0.19.1 would have lost the front of every 8th RAW, fixed in 0.20.0 on the PC |
+| LITTLE MEMORY after opening the app again | Fixed on the PC and in the emulator, the second process now ends itself. Not tried on a camera |
+| Grain and halation on the camera | [The calculation](docs/GRAIN-AND-HALATION.md) is written down, 0.20.0 doesn't have it |
 | Quick photos beyond 6 | On paper a 7th only fits with longer waits before it |
 | Other cameras | [Nothing tried yet](docs/OTHER-CAMERAS.md) |

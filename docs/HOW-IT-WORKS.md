@@ -2,7 +2,7 @@
 
 ```mermaid
 flowchart LR
-  A[Plain picture] --> C[Umbra Studio]
+  A[Plain picture] --> C[Umbra Lab]
   B[Picture with the look] --> C
   L[LUT or preset] --> C
   C --> D["Look files on the card<br>.ALT .ALR .ALD"]
@@ -20,7 +20,7 @@ We compared 32 methods and variants before choosing this one. Average error on c
 
 | Method | Real film chart | Known looks | Known looks, strong colours |
 |---|---|---|---|
-| **Umbra Studio** | 2.26 | **1.06** | **2.41** |
+| **Umbra Lab** | 2.26 | **1.06** | **2.41** |
 | Gaussian radial functions | 2.35 | 1.08 | 3.77 |
 | Smooth grid | 2.39 | 1.29 | 3.88 |
 | Thin plate in CIELAB | **2.14** | 1.59 | 3.48 |
@@ -72,9 +72,9 @@ It fits the program's normal settings. With very different ones, the look shifts
 | Opening other formats | [desktop/luts.js](../desktop/luts.js) |
 | A photo as the a7 saves it | [desktop/photo.js](../desktop/photo.js) |
 | Grain and halation | [desktop/film.js](../desktop/film.js) |
-| Shooting and saving | [camera-app/AlderApp/app/Shooter.java](../camera-app/AlderApp/app/Shooter.java) |
+| Shooting and saving | [camera-app/UmbraApp/app/Shooter.java](../camera-app/UmbraApp/app/Shooter.java) |
 | The fast loop on the camera | [camera-app/CalProbe](../camera-app/CalProbe) |
-| Copying inside the image chip | [camera-app/AlderApp/chip](../camera-app/AlderApp/chip) |
+| Copying inside the image chip | [camera-app/UmbraApp/chip](../camera-app/UmbraApp/chip) |
 | Installing by USB | [desktop/installer](../desktop/installer) |
 
-Some names still say **Alder**, the project's first name: the package `cam.alder.app`, the folder `ALDER`, the look format `alder-look-2`. They stay, because saved looks and installed apps depend on them.
+The look files keep their endings `.ALT`, `.ALR` and `.ALD`, because saved looks depend on them.

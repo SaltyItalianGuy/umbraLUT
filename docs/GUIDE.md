@@ -27,9 +27,9 @@
 
 It first copies the five starter looks to the card, if the card has none, and then installs the app. It fetches the looks (23 MB) from the release. **Without internet:** download `umbraLUT-Installer-with-looks.zip` beforehand, unpack it, and leave the folder `umbraLUT-looks` next to the program.
 
-### With Umbra Studio for Windows
+### With Umbra Lab for Windows
 
-Download `Umbra-Studio.exe`, open it, and press the camera button, then "Install on camera".
+Download `Umbra-Lab.exe`, open it, and press the camera button, then "Install on camera".
 
 ### Windows warns about the program
 
@@ -43,7 +43,7 @@ Get-FileHash .\umbraLUT-Installer.exe
 
 ### Remove it
 
-Remove **Umbra** in the camera's own app management, like any other app. The looks are in the folder `ALDER` on the card.
+Remove **Umbra** in the camera's own app management, like any other app. The looks are in the folder `UMBRA` on the card.
 
 ## Shoot
 
@@ -62,7 +62,7 @@ Open **Umbra** in the camera's app list. The first time, it asks for the shootin
 
 - **WAIT** means that a press takes no photo right now. When it goes, shoot again.
 - **SAVING 2** means that two more photos are on their way to the card.
-- **ALL SAVED** means that you can switch off.
+- **ALL SAVED** means that you can switch off. **Never take the card out before that.** Photos that wait in memory are lost then.
 
 While the app is open it uses single shooting without the self-timer. Your own setting comes back when it closes.
 
@@ -84,17 +84,17 @@ Left, right and the wheel go to older and newer photos, the front dial skips 10.
 
 - Choose **ARW**. The other choice, DNG, was damaged once in 0.19. Version 0.19.1 fixes that: 4 of 4 quick DNGs were good on a real a7. That was one short test, so ARW stays the safer choice.
 - It can't use auto white balance. If yours is on auto and the look has none of its own, the app asks you. Your own setting comes back when it closes.
-- The look is calculated for one RAW program with its normal settings. Choose yours in Umbra Studio under "RAW program". The tuning was measured with darktable, for other programs it is general.
+- The look is calculated for one RAW program with its normal settings. Choose yours in Umbra Lab under "RAW program". The tuning was measured with darktable, for other programs it is general.
 
 ## Make and change looks
 
-Everything happens in **Umbra Studio**, as a Windows program or as [`Umbra-Studio.html`](../Umbra-Studio.html) in the browser. "Tutorial" in the top bar shows it step by step.
+Everything happens in **Umbra Lab**, as a Windows program or as [`Umbra-Lab.html`](../Umbra-Lab.html) in the browser. "Tutorial" in the top bar shows it step by step.
 
 ### From two pictures
 
-Drop a plain photo and the same photo with the look you want. They have to show the same thing, for example a colour chart or a scene you graded in another program. Studio lines them up and calculates the look.
+Drop a plain photo and the same photo with the look you want. They have to show the same thing, for example a colour chart or a scene you graded in another program. Umbra Lab lines them up and calculates the look.
 
-Many different colours make a better look. Studio says how close it got, and warns when the pictures don't fit together.
+Many different colours make a better look. Umbra Lab says how close it got, and warns when the pictures don't fit together.
 
 ### From a LUT or preset
 
@@ -104,21 +104,22 @@ Many different colours make a better look. Studio says how close it got, and war
 
 - **Windows program:** connect the camera or put the card into the PC. Looks with "Keep on the camera" are copied by themselves.
 - **Browser on a computer (Edge, Chrome):** press "Choose the camera card" once.
-- **Other browsers:** Studio makes a .zip. Copy the folder `ALDER` in it to the card.
+- **Other browsers:** Umbra Lab makes a .zip. Copy the folder `UMBRA` in it to the card.
 
 Eject the camera before you unplug it. The Windows program has a button for it.
 
 ### Keep your looks
 
-The Windows program keeps them in `Documents\Alder Studio\Looks`. The browser keeps them in its own storage, and **clearing the browser's data deletes them**. "About", then "Save all looks" makes a copy.
+The Windows program keeps them in `Documents\Umbra Lab\Looks`. The browser keeps them in its own storage, and **clearing the browser's data deletes them**. "About", then "Save all looks" makes a copy.
 
 ## Known problems
 
 - With JPEG, the wait after photo 5 can be about 2.6 seconds.
 - In the photo viewer a photo can show "This photo cannot be shown" when memory is full. The photo itself is fine.
-- After opening the app again you can see **LITTLE MEMORY**. RAW-LUT then takes one photo at a time. Taking the battery out briefly helps.
+- After opening the app again you can see **LITTLE MEMORY**. RAW-LUT then takes one photo at a time. Taking the battery out briefly helps. Version 0.20.0 should fix this, but nobody has tried it on a camera yet.
+- RAW files of 0.19.1 and older: every 8th photo of a session lost its white balance, date and look. 0.20.0 fixes that on the PC, not tried on a camera yet.
 - DNG files from 0.16 to 0.19 can have a damaged stripe. JPEG and ARW were never affected.
-- Grain and halation from Umbra Studio aren't applied by the camera app yet.
+- Grain and halation from Umbra Lab aren't applied by the camera app yet.
 
 ## When something goes wrong
 
@@ -126,6 +127,6 @@ The Windows program keeps them in `Documents\Alder Studio\Looks`. The browser ke
 
 **The installer doesn't find the camera.** Set "USB Connection" to Mass Storage in the camera's menu, try another cable or port, and close programs that use the card.
 
-**No looks in the app.** Connect the camera to Umbra Studio, or run the installer again. The looks must be in the folder `ALDER` on the card.
+**No looks in the app.** Connect the camera to Umbra Lab, or run the installer again. The looks must be in the folder `UMBRA` on the card.
 
 **Something else.** [Open an issue](../../../issues/new/choose) and say what you pressed and what the screen showed. Look at logs and photos before you attach them: they can show private things.

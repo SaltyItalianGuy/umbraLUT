@@ -1,6 +1,6 @@
 # Licence notice for umbraLUT
 
-umbraLUT, Umbra Studio and the umbraLUT Installer. Copyright (C) 2026 SaltyItalianGuy.
+umbraLUT, Umbra Lab and the umbraLUT Installer. Copyright (C) 2026 SaltyItalianGuy.
 
 This is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License,
 version 3 only, as published by the Free Software Foundation, together with the additional terms below. The licence is in
@@ -17,7 +17,7 @@ These terms cover the material the author of umbraLUT added. They do not cover t
 under the GPL version 3 alone, nor Sony-PMCA-RE (MIT) and the film looks (CC BY-SA 4.0). See CREDITS.md.
 
 1. **Names and logo, section 7(e).** This licence gives no rights under trademark law to the names "umbraLUT", "Umbra" and
-   "Umbra Studio", or to the umbraLUT logo (the three slanted bars).
+   "Umbra Lab", or to the umbraLUT logo (the three slanted bars).
 2. **Changed versions, section 7(c).** Do not misrepresent where this material comes from. A changed version must be marked
    as different from the original: it needs its own name and its own logo, also in the camera's app list.
 
@@ -27,7 +27,7 @@ original name.
 ## In plain words
 
 You may use, copy, share, change and sell umbraLUT, as long as you pass on the same freedoms and the source code. You may
-not call your own changed version umbraLUT, Umbra or Umbra Studio. This paragraph only explains, the terms above count.
+not call your own changed version umbraLUT, Umbra or Umbra Lab. This paragraph only explains, the terms above count.
 
-The package name cam.alder.app and the folder names ALDER and A7PROBE are technical names and are not covered by the rule.
+The package name cam.umbra.app and the folder names UMBRA and A7PROBE are technical names and are not covered by the rule.
 A changed version should still use its own package name, or the camera treats it as an update of the original.

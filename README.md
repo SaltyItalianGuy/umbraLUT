@@ -6,14 +6,14 @@
 
 ### 🌐 [umbralut.com](https://umbralut.com)
 
-[Open Umbra Studio](https://umbralut.com/studio/) · [Looks from the community](https://umbralut.com/community/)
+[Open Umbra Lab](https://umbralut.com/studio/) · [Looks from the community](https://umbralut.com/community/)
 
 umbraLUT is three free programs that work together:
 
 | Program | What it does | Where |
 |---|---|---|
 | **umbraLUT** for the camera | Puts a look on every photo while you shoot, up to 6 quick ones in a row. Can write the look into RAW files too. | [camera-app](camera-app) |
-| **Umbra Studio** | Makes, edits and collects looks, and copies them to the camera. For Windows, or as one HTML file for the browser. | [desktop](desktop), [web](web) |
+| **Umbra Lab** | Makes, edits and collects looks, and copies them to the camera. For Windows, or as one HTML file for the browser. | [desktop](desktop), [web](web) |
 | **umbraLUT Installer** | One small Windows program that puts the app and the first five looks on the camera. | [web/helper](web/helper) |
 
 > [!WARNING]
@@ -59,17 +59,17 @@ Portra 400, Ektachrome E100 and CineStill 50D are based on [published film measu
 
 ## Try it in two minutes, without a camera
 
-Open [Umbra Studio on umbralut.com](https://umbralut.com/studio/) in Edge or Chrome and drop a photo into it. Or keep your own copy:
+Open [Umbra Lab on umbralut.com](https://umbralut.com/studio/) in Edge or Chrome and drop a photo into it. Or keep your own copy:
 
-1. Download [`Umbra-Studio.html`](Umbra-Studio.html) (the "Download raw file" button on its page).
+1. Download [`Umbra-Lab.html`](Umbra-Lab.html) (the "Download raw file" button on its page).
 2. Open it with Edge or Chrome.
 3. Drop a photo into it.
 
 Your photos stay on your computer. Your own copy also works without internet.
 
-![Umbra Studio with a photo before and after Kodak Gold 200](docs/images/studio.jpg)
+![Umbra Lab with a photo before and after Kodak Gold 200](docs/images/studio.jpg)
 
-In Umbra Studio you can
+In Umbra Lab you can
 
 - make a look from **two pictures** of the same thing, one plain and one graded,
 - open LUTs and presets from other programs: `.cube`, `.3dl`, Hald pictures, Adobe `.xmp` and more,
@@ -98,8 +98,8 @@ The program isn't signed, so Windows may warn about it. You can compare its chec
 | Camera app 0.19 | Ran on one real a7: 7 of 7 JPEGs good, no freeze. One of two DNG files was damaged. |
 | Camera app 0.19.1, this version | Fixes the damaged DNG. Ran on one real a7: 4 of 4 quick DNGs good, no freeze. |
 | Installer | Tested with a pretend camera only, **not yet with a real one**. |
-| Umbra Studio for Windows | In use, with automatic tests for the colours. |
-| Umbra Studio in the browser | Tested in Edge. Other browsers are untested. |
+| Umbra Lab for Windows | In use, with automatic tests for the colours. |
+| Umbra Lab in the browser | Tested in Edge. Other browsers are untested. |
 
 Known problems are listed [in the guide](docs/GUIDE.md#known-problems). If you try it, please [tell what happened](../../issues/new/choose), also when everything went well.
 
