@@ -374,7 +374,7 @@ final class Shooter {
           if(o)log.line("OPEN"+(shutAt==0?"":" again, closed for ms="+(t-shutAt))+" waiting="+waiting);else shutAt=t;
        }
     }
-    screen.sign();screen.awake(armed&&!done&&!quiet());
+    screen.sign();screen.awake((armed||done)&&!cleaned&&!quiet());
  }
  /** The shutter button, on the screen's thread. t: when it was pressed. A press without room is dropped, not taken later. */
  void ask(long t){
