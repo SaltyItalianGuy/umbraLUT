@@ -360,10 +360,13 @@ final class Five implements Order {
     if(outgoing!=null){Object x=outgoing;outgoing=null;keep(out,x,outOwn);}
     if(image!=null){Object x=image;image=null;keep(current,x,own);}
     drop(extra);extra=null;
+    // A photo saved while an earlier one still has a save to come froze the camera. So after the first one left out, all are.
+    boolean gap=false;
     for(Photo p:all){
        Object o=p.keeper;p.keeper=null;
        if(!s.removed&&o==null&&last!=null&&p==all.get(all.size()-1))try{o=make(last,true);last=null;hold(-1);}catch(Throwable t){s.log.mark("RESCUE "+Trace.why(t));}
-       if(s.removed||o==null){s.release(o,true);if(!s.removed)s.log.mark("RESCUE nothing left of photo "+p.n);}
+       if(o!=null&&!s.removed&&!gap)try{pieces.area();}catch(Exception e){gap=true;}
+       if(s.removed||o==null||gap){s.release(o,true);if(!s.removed)s.log.mark("RESCUE "+(o==null?"nothing left of photo ":"no save possible for photo ")+p.n);gap=true;}
        else{
           boolean small=true;try{small=(Integer)Shooter.call(o,"getWidth")<=624;}catch(Exception ignored){}
           if(small)s.screen.notice("PHOTO "+p.n+" ONLY SAVED SMALL");
@@ -399,7 +402,7 @@ final class Five implements Order {
           if(Shooter.now()>until){s.log.mark("COMPLETE no more time");return;}
           Object o=whole(p);if(o==null){s.log.mark("COMPLETE nothing in full of photo "+p.n);return;}
           tidy();
-          try{pieces.area();}catch(Exception e){drop(o);throw e;}
+          try{pieces.area();}catch(Exception e){if(p.keeper==null)p.keeper=o;else drop(o);throw e;}
           write(p,o,", on closing");s.log.beat();
        }
     }catch(Throwable t){s.log.mark("COMPLETE stopped "+Trace.why(t));}
