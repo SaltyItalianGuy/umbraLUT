@@ -4,6 +4,13 @@ public class OptimizedImage extends com.sony.scalar.hardware.DeviceMemory{
  public int w=640,h=480;
  /** The memory of a small picture. */
  public byte[] px;
+ /** Another layout than the a7's: canvas width and height, offset x and y, bytes before the first row, bytes in all. Null: the a7's. */
+ public int[] frame;
+ /** The size and layout in A7PROBE/FRAME, eight numbers. Without that file nothing changes. */
+ public void shape(){
+    java.io.File f=new java.io.File(android.os.Environment.getExternalStorageDirectory(),"A7PROBE/FRAME");if(!f.exists())return;
+    try{java.util.Scanner s=new java.util.Scanner(f);w=s.nextInt();h=s.nextInt();int[] n=new int[6];for(int i=0;i<6;i++)n[i]=s.nextInt();s.close();frame=n;}catch(java.io.IOException e){throw new IllegalStateException(e);}
+ }
  public int getWidth(){return w;}
  public int getHeight(){return h;}
  public int getImageFormat(){return 17;}

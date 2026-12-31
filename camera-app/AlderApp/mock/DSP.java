@@ -20,7 +20,13 @@ public class DSP {
  public void clearProgram(){}
  public void release(){}
  public int getPropertyAsInt(String key){return 73;}
+ private static final java.util.List<String> LAYOUT=java.util.Arrays.asList("image-canvas-width","image-canvas-height","image-target-x-offset","image-target-y-offset","image-data-offset","memory-size");
+ private static int[] frame(DeviceMemory m){return m instanceof com.sony.scalar.graphics.OptimizedImage?((com.sony.scalar.graphics.OptimizedImage)m).frame:null;}
  public int getPropertyAsInt(DeviceMemory m,String k){
+    if(frame(m)!=null){
+       if(k.equals("image-target-width"))return ((com.sony.scalar.graphics.OptimizedImage)m).w;if(k.equals("image-target-height"))return ((com.sony.scalar.graphics.OptimizedImage)m).h;
+       return k.equals("memory-address")?m.base:frame(m)[LAYOUT.indexOf(k)];
+    }
     if(m instanceof com.sony.scalar.graphics.OptimizedImage&&((com.sony.scalar.graphics.OptimizedImage)m).odd&&k.equals("image-canvas-width"))return 6016;
     if(m instanceof com.sony.scalar.graphics.OptimizedImage&&((com.sony.scalar.graphics.OptimizedImage)m).px!=null){
        com.sony.scalar.graphics.OptimizedImage o=(com.sony.scalar.graphics.OptimizedImage)m;
@@ -152,6 +158,10 @@ public class DSP {
  /** Direct access: for a buffer its own memory, for a photo a real 48 MB in place of the computed one. */
  public static long pretend(DeviceMemory m){
     if(m instanceof DeviceBuffer)return ((DeviceBuffer)m).home;
+    if(m.real==null&&frame(m)!=null){
+       int n=frame(m)[5];m.realAt=(Long)nativeCall("reserve",n);if(m.realAt==0)throw new IllegalStateException("memory");ByteBuffer b=(ByteBuffer)nativeCall("wrap",m.realAt,n);
+       for(int at=0;at<n;at+=4096)b.put(tile,0,Math.min(4096,n-at));m.real=b;
+    }
     if(m.real==null){
        m.realAt=(Long)nativeCall("reserve",50331648);ByteBuffer b=(ByteBuffer)nativeCall("wrap",m.realAt,50331648);
        byte[] r=new byte[12000];for(int y=0;y<4000;y++){get(m,y*12128,r);b.clear();b.position(y*12128);b.put(r);}m.real=b;
