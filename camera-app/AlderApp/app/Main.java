@@ -376,20 +376,21 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
    int code=e.getScanCode(),key=e.getKeyCode();
    long late=SystemClock.uptimeMillis()-e.getEventTime();boolean down=e.getAction()==KeyEvent.ACTION_DOWN;
    if(down&&e.getRepeatCount()==0&&keyLines++<500)log.line("KEY "+code+"/"+key+" late="+late+" viewer="+viewing+" bar="+menu.open());
+   // The mode dial and the compensation dial report a position, not a press. That is never too old, and nothing else would tell it.
+   if(Wheels.modeDial(code)||code==620)return keys.handle(e);
    // Pressed while the screen was busy. The moment has passed, so it is dropped. Only leaving is still wanted.
    if(down&&late>STALE&&code!=595&&key!=4&&key!=67){log.line("KEY old, ignored "+code+"/"+key+" late="+late);return true;}
    if(setup.open()){
-     if(Wheels.modeDial(code)||code==620)return keys.handle(e);
      if(code==516||code==517||code==518||key==27||key==80){if(shooter!=null&&(code==516||key==80))shooter.half=false;return true;}
      setup.key(e);return true;
    }
    // Left alone, PLAY may make the system close the app.
    if(code==207||viewing&&(code==514||key==KeyEvent.KEYCODE_MENU)){if(e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0)look(!viewing);return true;}
    if(viewing){
-     // The shutter goes straight back to shooting. The dials on top belong to the camera.
+     // The shutter goes straight back to shooting.
      if(code==516||code==517||code==518||key==27||key==80)look(false);
      else if(code==595||key==4||key==67){if(e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0)notice("DELETING IS NOT POSSIBLE HERE");return true;}
-     else if(!Wheels.modeDial(code)&&code!=620){viewer.key(e);return true;}
+     else{viewer.key(e);return true;}
    }
    // The lists need the looks.
    if(!looks.ready&&code!=595&&key!=4&&key!=67&&code!=516&&code!=517&&code!=518&&key!=27&&key!=80)return true;
