@@ -778,6 +778,8 @@ final class Shooter {
        while(!one&&flying&&!removed&&now()<Math.max(t+3000,due()))try{gate.wait(100);}catch(InterruptedException e){break;}
        if(flying)log.mark("RESCUE photo "+(shots+1)+" did not come");else if(landed)log.mark("RESCUE waited for photo "+shots+" ms="+(now()-t));
        over=true;
+       // The exposure is over. From here on the watch waits its normal time again. The beat comes first, or the watch could close the app right here.
+       if(watch!=null){log.beat();watch.extra=0;}
     }
     if(five!=null){five.rescue();waiting=0;working=false;return;}
     // Only after an error with one photo at a time. Its promised save is still made.
