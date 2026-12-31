@@ -41,7 +41,7 @@ final class Viewer extends View {
  void open(){
    if(open||loader==null)return;
    openedAt=wentAt=SystemClock.uptimeMillis();timing=2;seen=0;steps=0;
-   synchronized(lock){open=true;at=0;way=1;refresh=true;listed=false;tight=0;lock.notifyAll();}
+   synchronized(lock){open=true;at=0;way=1;refresh=true;listed=false;tight=misses=0;lock.notifyAll();}
    loader.setPriority(Thread.NORM_PRIORITY);
    log.line("VIEWER open, photos="+keys.size());
    setVisibility(VISIBLE);invalidate();
@@ -83,7 +83,7 @@ final class Viewer extends View {
    Set<String> stay=new HashSet<String>(keys.subList(0,Math.min(NEWEST,keys.size())));
    for(Iterator<Map.Entry<String,Shot>> i=shots.entrySet().iterator();i.hasNext();){Map.Entry<String,Shot> e=i.next();if(!stay.contains(e.getKey())){Shot s=e.getValue();drop(s);if(s.thumb!=null)s.thumb.recycle();i.remove();}}
  }
- private boolean relist;private int job;private String jobKey;private JpegHead jobHead;
+ private boolean relist;private int job,misses;private String jobKey;private JpegHead jobHead;
  private static final int LIST=1,HEAD=2,VIEW=3;
  /** Closed, the card is read once, for the first PLAY, and not while photos wait. Reading it at every photo took time and memory from the shooting. */
  static boolean rests(boolean open,boolean listed,int saving){return !open&&(listed||saving>0);}
@@ -141,9 +141,14 @@ final class Viewer extends View {
            if(b==null)full(key);else give(key,null,null,b,false);
          }
        }finally{f.close();}
-     }catch(OutOfMemoryError e){data=new byte[0];full(key);}
-      catch(Exception e){log.line("VIEWER "+key+" "+Trace.why(e));give(key,null,null,null,true);}
+     }catch(OutOfMemoryError e){data=new byte[0];if(what==LIST)missed(e);else full(key);}
+      catch(Exception e){if(what==LIST)missed(e);else{log.line("VIEWER "+key+" "+Trace.why(e));give(key,null,null,null,true);}}
    }
+ }
+ /** The list failed. The old one is shown, fewer pictures stay, and the open viewer tries three more times. */
+ private void missed(Throwable e){
+   synchronized(lock){if(!keys.isEmpty())listed=true;tight=Math.max(1,tight);trim();if(open&&misses++<3){relist=true;again=SystemClock.uptimeMillis()+1000;}}
+   postInvalidate();log.line("VIEWER no list, "+Trace.why(e));
  }
  /** Android 2.3 also answers with nothing instead of an error when the memory is full. Frees pictures and tries again with less. */
  private void full(String key){
@@ -183,7 +188,7 @@ final class Viewer extends View {
    final List<String> now=from==0?l:new ArrayList<String>(l.subList(from,l.size()));
    if(new_)log.line("VIEWER list "+now.size()+" photos ms="+(SystemClock.uptimeMillis()-t));
    synchronized(lock){
-     listed=true;if(wait){relist=true;again=SystemClock.uptimeMillis()+300;}
+     listed=true;misses=0;if(wait){relist=true;again=SystemClock.uptimeMillis()+300;}
      if(!now.equals(keys)){
        String here=at<keys.size()?keys.get(at):null;boolean newest=at==0;
        keys=now;int i=here==null||newest?0:now.indexOf(here);at=Math.max(0,i);
