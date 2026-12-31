@@ -586,11 +586,12 @@ final class Shooter {
     log.mark("BEGIN storeImage "+what);
     Save s=new Save();s.at=now();s.raw=both;s.n=n;s.what=what;s.w=(Integer)call(image,"getWidth");s.h=(Integer)call(image,"getHeight");
     Method store=cls(SEQ).getMethod("storeImage",cls(IMAGE),Boolean.TYPE);
-    RawOut r=raw;
+    RawOut r=raw;boolean ok=false;
     try{
        if(r==null){savingAt=now();store.invoke(sequence,image,true);}
        else{r.pause(true);synchronized(r.turn){savingAt=now();store.invoke(sequence,image,true);}}
-    }finally{savingAt=0;if(r!=null)r.pause(false);release(image,true);}
+       ok=true;
+    }finally{savingAt=0;if(r!=null){r.pause(false);if(!ok&&n>0)r.jpeg(n,null);}release(image,true);}
     log.mark("END storeImage "+what+" ms="+(now()-s.at));
     synchronized(saves){saves.add(s);}
     room();

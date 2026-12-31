@@ -115,7 +115,7 @@ final class Solo implements Order {
     s.release(last,true);last=null;
     if(keeper==null){keeper=image;image=null;}
     s.release(image,true);image=null;
-    if(keeper!=null){if(s.removed){s.release(keeper,true);keeper=null;}else try{save(n,", on closing");}catch(Throwable t){s.log.mark("RESCUE "+Trace.why(t));}}
+    if(keeper!=null){if(s.removed){s.release(keeper,true);keeper=null;}else try{save(n,", on closing");}catch(Throwable t){raw.jpeg(n,null);s.log.mark("RESCUE "+Trace.why(t));}}
     // The photos are nowhere else, so they get their time, also when the camera itself closes the app.
     raw.stop(s.stopped?15000:60000);
  }
