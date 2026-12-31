@@ -28,6 +28,6 @@ public final class HudItems implements HudMenu.Rows {
  public void change(int row,int by){set(row,!on[row]);if(hud!=null)hud.itemsChanged();}
  public boolean on(int item){return on[item];}
  public void set(int item,boolean value){
-   on[item]=value;store.edit().putBoolean(KEYS[item],value).commit();
+   on[item]=value;store.edit().putBoolean(KEYS[item],value).apply();
  }
 }

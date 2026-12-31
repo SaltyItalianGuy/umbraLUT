@@ -401,12 +401,16 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
  private static String shown(LookFile.White w){return w.kelvin>0?w.kelvin+" K":Labels.of(w.mode);}
  /** After a list was closed. Another way of shooting needs other memory, see Again. */
  void planned(){
-   store.edit().putBoolean("raw",plan.raw).putBoolean("rawlut",plan.lut).putBoolean("dng",dng).putBoolean("preview",preview).commit();
-   Shooter s=shooter;
+   Shooter s=shooter;boolean anew=s!=null&&!switching&&!quit&&!exiting&&!s.plan.same(plan);
+   // Closing a list may be the first part of a press, so only a new start waits: the other process reads the file.
+   if(anew||store.getBoolean("raw",false)!=plan.raw||store.getBoolean("rawlut",false)!=plan.lut||store.getBoolean("dng",false)!=dng||store.getBoolean("preview",true)!=preview){
+     SharedPreferences.Editor e=store.edit().putBoolean("raw",plan.raw).putBoolean("rawlut",plan.lut).putBoolean("dng",dng).putBoolean("preview",preview);
+     if(anew)e.commit();else e.apply();
+   }
    if(s!=null&&s.raw!=null)s.raw.dng=dng;
    // The white balance is asked for again each time RAW-LUT is switched on.
    if(s!=null&&plan.raw&&plan.lut&&!(s.plan.raw&&s.plan.lut)&&!chosen)rawWhite("");
-   if(s!=null&&!switching&&!quit&&!exiting&&!s.plan.same(plan)){log.line("PLAN changes to "+plan+", the app starts anew");switching=true;leave();}
+   if(anew){log.line("PLAN changes to "+plan+", the app starts anew");switching=true;leave();}
  }
  /** The app closes only to open again with another way of shooting. */
  private volatile boolean switching;
@@ -418,20 +422,21 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
    int code=e.getScanCode(),key=e.getKeyCode();
    long late=SystemClock.uptimeMillis()-e.getEventTime();boolean down=e.getAction()==KeyEvent.ACTION_DOWN;
    if(down&&e.getRepeatCount()==0&&keyLines++<500)log.line("KEY "+code+"/"+key+" late="+late+" viewer="+viewing+" bar="+menu.open());
+   // The mode dial and the compensation dial report a position, not a press. That is never too old, and nothing else would tell it.
+   if(Wheels.modeDial(code)||code==620)return keys.handle(e);
    // Pressed while the screen was busy. The moment has passed, so it is dropped. Only leaving is still wanted.
    if(down&&late>STALE&&code!=595&&key!=4&&key!=67){log.line("KEY old, ignored "+code+"/"+key+" late="+late);return true;}
    if(setup.open()){
-     if(Wheels.modeDial(code)||code==620)return keys.handle(e);
      if(code==516||code==517||code==518||key==27||key==80){if(shooter!=null&&(code==516||key==80))shooter.half=false;return true;}
      setup.key(e);return true;
    }
    // Left alone, PLAY may make the system close the app.
    if(code==207||viewing&&(code==514||key==KeyEvent.KEYCODE_MENU)){if(e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0)look(!viewing);return true;}
    if(viewing){
-     // The shutter goes straight back to shooting. The dials on top belong to the camera.
+     // The shutter goes straight back to shooting.
      if(code==516||code==517||code==518||key==27||key==80)look(false);
      else if(code==595||key==4||key==67){if(e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0)notice("DELETING IS NOT POSSIBLE HERE");return true;}
-     else if(!Wheels.modeDial(code)&&code!=620){viewer.key(e);return true;}
+     else{viewer.key(e);return true;}
    }
    // The lists need the looks.
    if(!looks.ready&&code!=595&&key!=4&&key!=67&&code!=516&&code!=517&&code!=518&&key!=27&&key!=80)return true;
@@ -479,7 +484,7 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
    public String credit(int row){Looks.Look l=look(row);return l==null||l.file.credit.length()==0?null:l.file.credit;}
    public Bitmap before(){return samples.before();}
    public Bitmap picture(int row){Looks.Look l=look(row);return l==null?null:samples.of(l);}
-   public int used(){return Math.max(0,looks.all.indexOf(looks.now));}
+   public int used(){return looks.all.indexOf(looks.now);}
    /** The table for the photos is read when the choice settles. */
    public void pick(int row){
      Looks.Look l=look(row);

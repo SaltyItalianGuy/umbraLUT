@@ -73,16 +73,19 @@ public final class CameraReadout {
    }});
    listen("PreviewAnalizeListener",new Got(){public void got(String m,Object[] a)throws Exception{
      long now=SystemClock.uptimeMillis();
-     if(held||now-graphAt<GRAPH_MS)return;
+     if(held||now-graphAt<GRAPH_MS||!hud.wantsHistogram())return;
      graphAt=now;
-     Object h=a[0].getClass().getField("hist").get(a[0]);
-     short[] y=h==null?null:(short[])h.getClass().getField("Y").get(h);
+     if(hist==null)hist=a[0].getClass().getField("hist");
+     Object h=hist.get(a[0]);if(h==null)return;
+     if(light==null)light=h.getClass().getField("Y");
+     short[] y=(short[])light.get(h);
      if(y==null)return;
      if(!graphSeen){graphSeen=true;note("Histogram bins="+y.length);}
-     final short[] copy=y.clone();last=copy;
+     final short[] copy=y.clone();
      ui.post(new Runnable(){public void run(){if(!closed)hud.setHistogram(copy);}});
    }});
  }
+ private volatile Field hist,light;
  private volatile int open;
  /** The shutter time in ms, or -1 for BULB. Any thread. */
  public int exposure(){return open;}
@@ -91,7 +94,7 @@ public final class CameraReadout {
  private volatile Integer raw;
  private volatile int asked,sony;
  private long meterAt;
- private int meterLines;
+ private int meterLines,shownBar=Integer.MIN_VALUE;
  /** What the dial asks for, in thirds. The meter follows at once, before the camera has taken it over. */
  void asks(int thirds){if(thirds!=asked){asked=thirds;meter(true);}}
  /** automatic: the camera sets some of the exposure. set: Sony's own compensation now, in thirds. */
@@ -110,12 +113,11 @@ public final class CameraReadout {
      meterLines++;meterAt=now;
      if(log!=null)log.line("Meter raw="+r+" dial="+asked+" sony="+sony+" shown="+bar+(automatic?" automatic":" manual"));
    }
+   if(bar==shownBar)return;shownBar=bar;
    ui.post(new Runnable(){public void run(){if(!closed)hud.setMeter(bar);}});
  }
  /** After a wheel turn. AUTO keeps the value the camera picked until it reports another. */
  void iso(int setting){boolean auto=setting==0;if(!auto||!autoIso)iso(setting,auto);autoIso=auto;}
- /** The newest histogram, for tests that compare one look with another. */
- public volatile short[] last;
  /** Stops drawing and reading out the histogram while a photo is taken. Any thread. */
  public void hold(final boolean v){
    held=v;

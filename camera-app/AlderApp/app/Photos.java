@@ -28,7 +28,8 @@ final class Photos {
     if(l!=null)for(String s:l)if(folder(s))now.add(s);
     Collections.sort(now,Collections.reverseOrder());
     boolean changed=!now.equals(folders);
-    folders.clear();folders.addAll(now);names.keySet().retainAll(now);
+    // Filled again once the list is complete: one cut short by full memory is made anew the next time.
+    folders.clear();names.keySet().retainAll(now);
     // Sony adds photos to the newest folder only.
     for(int i=0;i<now.size();i++){
        String f=now.get(i);String[] old=names.get(f);
@@ -36,10 +37,12 @@ final class Photos {
        String[] p=photos(new File(dcim,f));
        if(!Arrays.equals(p,old)){names.put(f,p);changed=true;}
     }
-    if(!changed)return false;
-    List<String> x=new ArrayList<String>();
-    for(String f:now)for(String s:names.get(f))x.add(f+"/"+s);
-    all=x;return true;
+    if(changed){
+       List<String> x=new ArrayList<String>();
+       for(String f:now)for(String s:names.get(f))x.add(f+"/"+s);
+       all=x;
+    }
+    folders.addAll(now);return changed;
  }
  List<String> all(){return all;}
  File file(String key){return new File(dcim,key);}

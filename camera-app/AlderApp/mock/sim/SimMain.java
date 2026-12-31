@@ -51,7 +51,7 @@ public class SimMain extends Main {
    log.mark("Sim done");
  }};
  private void way(int to,boolean open){
-   if(open)menu.toggle(settings());
+   if(open)menu.show(settings());
    for(int k=0;k<3&&!settings().value(0).equals(About.MODES[to]);k++)settings().change(0,1);
    if(!open)planned();
  }

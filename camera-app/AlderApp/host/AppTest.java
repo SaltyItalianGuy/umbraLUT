@@ -14,6 +14,17 @@ public class AppTest {
  private static String no(File dir,int look,int id){
     try{if(look==0)SampleFile.before(dir,4,2);else SampleFile.after(dir,4,2,look,id);return "";}catch(IOException e){return e.getMessage();}
  }
+ /** A list cut short by full memory is made anew the next time, not taken for the finished one. */
+ static void photos(File root)throws Exception{
+    File dir=new File(root,"PHOTOS/DCIM/101TESTS");dir.mkdirs();for(int i=1;i<4;i++)new File(dir,"_DSC000"+i+".JPG").createNewFile();
+    final Photos p=new Photos(new File(root,"PHOTOS"));check(p.refresh()&&p.all().size()==3&&!p.refresh(),"photos "+p.all());
+    new File(dir,"_DSC0004.JPG").createNewFile();
+    java.lang.reflect.Field f=Photos.class.getDeclaredField("names");f.setAccessible(true);
+    @SuppressWarnings("unchecked") java.util.Map<String,String[]> names=(java.util.Map<String,String[]>)f.get(p);
+    f.set(p,new java.util.HashMap<String,String[]>(names){int n;public String[] get(Object k){if(++n==2)throw new OutOfMemoryError();return super.get(k);}});
+    boolean full=false;try{p.refresh();}catch(OutOfMemoryError e){full=true;}check(full&&p.all().size()==3,"list cut short");
+    check(p.refresh()&&p.all().size()==4&&p.all().get(0).equals("101TESTS/_DSC0004.JPG")&&!p.refresh(),"list after full memory "+p.all());
+ }
  /** Pictures of Umbra Studio: only whole ones, for this look and this picture. */
  static void samples(File root)throws Exception{
     File dir=new File(root,"SAMPLE");dir.mkdir();
@@ -135,6 +146,11 @@ public class AppTest {
     fronts(root);folder(root);
     // A DNG needs its ring beside the small picture in 850 rows of 12000 bytes, the third size in PackedLut.USE.
     check(850*12000>=RawLook.EVEN+Pieces.SMALL,"no room for a DNG");
+    // The closed viewer reads the list once and leaves the card alone from then on, whatever happens.
+    check(!Viewer.rests(false,false,0)&&Viewer.rests(false,false,1),"first list only while no photo waits");
+    check(Viewer.rests(false,true,0)&&Viewer.rests(false,true,3),"closed viewer stays off the card");
+    check(!Viewer.rests(true,true,3)&&!Viewer.rests(true,false,0),"open viewer goes on during saves");
+    photos(root);
     looks(root);
     samples(root);
     ProcessTest.run(root);
