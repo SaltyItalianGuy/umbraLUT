@@ -330,7 +330,7 @@ final class Five implements Order {
     for(;;){
        synchronized(s.mouth){
           boolean w=s.pressed!=0&&!ahead||last!=null&&(only==null&&all.size()==2&&!coming()&&!s.leave||s.open()&&recent());
-          if(!w||Shooter.now()-t>5000||s.sideError!=null||s.done){s.blocked=last!=null;break;}
+          if(!w||Shooter.now()-t>5000||s.sideError!=null||s.done||s.stopped){s.blocked=last!=null;break;}
        }
        if(Shooter.now()-t>400)hush(false);
        Thread.sleep(5);
@@ -356,6 +356,12 @@ final class Five implements Order {
     hush(false);if(raw!=null)raw.stop(s.stopped?0:12000);
     if(s.flyingRaw!=null){Photo p=new Photo();p.n=s.shots;p.look=s.flyingLook;all.add(p);last=s.flyingRaw;inside=p;s.flyingRaw=null;if(raw!=null)s.noRaw(p.n);}
     if(!s.removed&&!all.isEmpty())complete();
+    // It may have stopped early, with an older photo in Sony's place. The newest one, which has no picture yet, goes back in there first.
+    if(!s.removed&&last!=null&&!all.isEmpty()){
+       Photo z=all.get(all.size()-1);
+       if(z.keeper==null&&z.at>=0)try{pieces.unpark(z.at,last);z.at=-1;inside=z;}
+       catch(Throwable t){s.log.mark("RESCUE photo "+z.n+" "+Trace.why(t));s.release(last,true);last=null;}
+    }
     // Without a card nothing is saved. A look that still runs must not write into a picture that was given back.
     if(s.removed&&pieces.open())try{pieces.finish();}catch(Throwable t){s.log.line("The last look "+Trace.why(t));}
     // Whatever still waits undeveloped cannot be used any more, but its memory is needed: a save without a free area waits for ever.

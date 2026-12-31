@@ -116,9 +116,11 @@ final class Solo implements Order {
        if(image==null)try{image=s.make(last,false,false);s.log.mark("RESCUE photo "+n+" only as a JPEG");}catch(Throwable t){s.log.mark("RESCUE photo "+n+" "+Trace.why(t));}
     }
     s.release(last,true);last=null;
+    // The blocks, the spare area and the full picture fill all three areas, and a save needs one. The tiny picture lies in the small pieces.
+    if(keeper==null&&image!=null&&!s.removed&&!raw.dead()&&pieces.areas()>1)try{keeper=s.scale(image,624,416);}catch(Throwable t){s.log.mark("SMALL photo "+n+" "+Trace.why(t));}
     if(keeper==null){keeper=image;image=null;}
     s.release(image,true);image=null;
-    if(keeper!=null){if(s.removed){s.release(keeper,true);keeper=null;}else try{save(n,", on closing");}catch(Throwable t){raw.jpeg(n,null);s.log.mark("RESCUE "+Trace.why(t));}}
+    if(keeper!=null){if(s.removed){s.release(keeper,true);keeper=null;}else try{save(n,", on closing");}catch(Throwable t){s.release(keeper,true);keeper=null;raw.jpeg(n,null);s.log.mark("RESCUE "+Trace.why(t));}}
     // The photos are nowhere else, so they get their time, also when the camera itself closes the app.
     raw.stop(s.stopped?15000:60000);
  }
