@@ -736,13 +736,15 @@ final class Shooter {
        screen.closed(Shooter.this);
     }
  }};
+ /** Until when a photo that was asked for can still come, its exposure included. 0: the camera refused it. */
+ private long due(){return status>0?0:requested+3000+watch.extra;}
  /** Everything still held when the camera has to close early. Nothing Sony was promised is left out if it can be saved. */
  private void rescue(){
     h.removeCallbacks(pump);h.removeCallbacks(rawSaved);
     // A photo that was just asked for still comes, and its save is promised. This was missing until 0.10.
     synchronized(gate){
-       long t=now(),end=t+3000+Math.max(0,screen.exposure());
-       while(!one&&flying&&!removed&&now()<end)try{gate.wait(100);}catch(InterruptedException e){break;}
+       long t=now();
+       while(!one&&flying&&!removed&&now()<Math.max(t+3000,due()))try{gate.wait(100);}catch(InterruptedException e){break;}
        if(flying)log.mark("RESCUE photo "+(shots+1)+" did not come");else if(landed)log.mark("RESCUE waited for photo "+shots+" ms="+(now()-t));
        over=true;
     }
