@@ -1,20 +1,14 @@
 // umbraLUT. Copyright (C) 2026 SaltyItalianGuy. GPL-3.0-only, with the additional terms in NOTICE.md.
 package com.sony.scalar.hardware;
 import java.nio.*;
-/** Simulated copy engine. Frame pixels are computed, not stored, to fit the emulator's heap. */
+/** Simulated copy engine. The pixels of a photo are computed, not stored, to fit the emulator's heap. */
 public class DSP {
- public static int peak,live,limit=3000000,canvas=6064;
- public static int corruptRows=0;
- /** The chip refuses a second photo. */
- public static boolean single;
+ static int live,canvas=6064;
  final DeviceMemory[] args=new DeviceMemory[5];
  /** Repeating pixels that can be copied in blocks, so the emulator finishes in seconds. */
- static final boolean fast=new java.io.File("/system/build.prop").exists();
  static final byte[] tile=new byte[4096+12000];
  static{for(int i=0;i<tile.length;i++)tile[i]=(byte)((i&4095)*97+((i&4095)>>8));}
- public static byte pixel(int offset){if(fast)return tile[offset&4095];return slow(offset);}
- static byte slow(int offset){return (byte)(offset*97+(offset>>8)+(offset>>17));}
- public static DSP createProcessor(String s){if(fast&&new java.io.File(android.os.Environment.getExternalStorageDirectory(),"A7PROBE/NOLUT").exists())throw new IllegalStateException("no chip");return new DSP();}
+ public static DSP createProcessor(String s){if(new java.io.File(android.os.Environment.getExternalStorageDirectory(),"A7PROBE/NOLUT").exists())throw new IllegalStateException("no chip");return new DSP();}
  private boolean yuv;
  public void setProgram(String s){yuv=s.endsWith("libsonyyuv.so");}
  public void clearProgram(){}
@@ -32,7 +26,7 @@ public class DSP {
        com.sony.scalar.graphics.OptimizedImage o=(com.sony.scalar.graphics.OptimizedImage)m;
        if(k.equals("memory-size"))return o.px.length;if(k.endsWith("canvas-width"))return new java.io.File(android.os.Environment.getExternalStorageDirectory(),"A7PROBE/NOINK").exists()?-1:(o.w+31)&~31;if(k.endsWith("height"))return o.h;if(k.endsWith("width"))return o.w;
     }
-    if(fast&&k.equals("image-canvas-width")&&CameraEx.once("NOSTART"))return 1;
+    if(k.equals("image-canvas-width")&&CameraEx.once("NOSTART"))return 1;
     if(k.equals("memory-address"))return m.base;
     if(m instanceof CameraSequence.RawData&&k.equals("memory-size"))return 25165824;
     if(k.equals("memory-size"))return 50331648;
@@ -52,20 +46,18 @@ public class DSP {
  public static int waiting(){return Integer.bitCount(wholes)+Integer.bitCount(pieces);}
  private static DeviceBuffer undeveloped(int size){
     boolean piece=size!=6048*4024;int used=piece?pieces:wholes,slot=0;while((used>>slot&1)!=0)slot++;
-    boolean few=fast&&new java.io.File(android.os.Environment.getExternalStorageDirectory(),piece?"A7PROBE/NOPIECES":"A7PROBE/TWORAW").exists();
+    boolean few=new java.io.File(android.os.Environment.getExternalStorageDirectory(),piece?"A7PROBE/NOPIECES":"A7PROBE/TWORAW").exists();
     if(slot>=(piece?few?5:16:few?1:4))return null;
     Undeveloped b=new Undeveloped();b.piece=piece;b.slot=slot;b.home=(Long)nativeCall("reserve",size);if(b.home==0)return null;
     b.big=(ByteBuffer)nativeCall("wrap",b.home,size);b.base=piece?0x38000000+slot*3145728:0x30000000+slot*25165824;
     if(piece)pieces|=1<<slot;else wholes|=1<<slot;return b;
  }
- /** Only in the emulator. The desktop tests set their own limits. */
  static Areas areas=new Areas();
- public static int takeArea(int bytes){return fast?areas.take(bytes):0;}
- public static void giveArea(int a){if(fast)areas.give(a);}
+ public static int takeArea(int bytes){return areas.take(bytes);}
+ public static void giveArea(int a){areas.give(a);}
  public static int addressOf(int a){return a>=48?0x38000000+(a-48)*3145728+0x4000000:0x10000000+a/16*0x3000000+a%16*0x300000;}
  public DeviceBuffer createBuffer(int size)throws Exception{
-    if(!fast){DeviceBuffer b=make(size);if(b!=null)all.add(b);return b;}
-    int a=areas.take(size);
+    int a=Hooks.bad("buffer refused")?-1:areas.take(size);
     if(a<0){android.util.Log.i("MOCK","buffer refused bytes="+size);Thread.sleep(5000);return null;}
     DeviceBuffer b=null;try{b=make(size);}finally{if(b==null)areas.give(a);}
     if(b!=null){b.area=a;if(b.pooled)b.base=addressOf(a);all.add(b);}return b;
@@ -74,17 +66,17 @@ public class DSP {
     if(size==6048*4024||size==3145728)return undeveloped(size);
     if(size==3001280){ // one of sixteen pieces of a photo
        DeviceBuffer b=new DeviceBuffer();b.base=0x28000000+(piecesMade++&31)*0x400000;
-       if(fast){b.home=(Long)nativeCall("reserve",size);if(b.home==0)return null;b.big=(ByteBuffer)nativeCall("wrap",b.home,size);}else b.data=new byte[size];
+       b.home=(Long)nativeCall("reserve",size);if(b.home==0)return null;b.big=(ByteBuffer)nativeCall("wrap",b.home,size);
        return b;
     }
-    if(live>2||live>0&&(single||size!=48001280))return null;
-    if(fast&&(size==48001280||size>48013000||size>1280+500*12000&&(size-1280-1200000)%6000000==0)){
+    if(live>2||live>0&&size!=48001280)return null;
+    if(size==48001280||size>48013000||size>1280+500*12000&&(size-1280-1200000)%6000000==0){
        if(new java.io.File(android.os.Environment.getExternalStorageDirectory(),"A7PROBE/NOPARK").exists())return null;
        DeviceBuffer b=new DeviceBuffer();b.home=(Long)nativeCall("reserve",size);if(b.home==0)return null;
        b.big=(ByteBuffer)nativeCall("wrap",b.home,size);b.pooled=true;b.base=place();return b;
     }
-    if(size>limit)return null;
-    live++;peak=Math.max(peak,size);DeviceBuffer b=new DeviceBuffer();b.pooled=true;b.data=new byte[size];live--;b.base=place();return b;
+    if(size>3000000)return null;
+    DeviceBuffer b=new DeviceBuffer();b.pooled=true;b.data=new byte[size];b.base=place();return b;
  }
  private static int turn,piecesMade;
  private static int place(){live++;return 0x10000000+(turn++&3)*0x4000000;}
@@ -101,7 +93,12 @@ public class DSP {
     ByteBuffer p=k.big.duplicate();p.clear();p.order(ByteOrder.LITTLE_ENDIAN);
     int src=p.getInt()-args[2].base,dst=p.getInt()-args[3].base,w=p.getInt(),h=p.getInt();p.getInt();
     int a=p.getInt()*2,b=p.getInt()*2,status=p.getInt()-args[4].base;
-    byte[] row=new byte[w*2],s=out?null:other(Math.min(h,500)*b);int skip=out?0:h-Math.min(h,500);
+    DeviceMemory photo=args[out?2:3];byte[] row=new byte[w*2];
+    if(photo.real!=null){
+       for(int y=0;y<h;y++)if(out){get(photo,src+y*a,row);p.position(dst+y*b);p.put(row);}else{p.position(src+y*a);p.get(row);put(photo,dst+y*b,row);}
+       p.put(status,(byte)0);return true;
+    }
+    byte[] s=out?null:other(Math.min(h,500)*b);int skip=out?0:h-Math.min(h,500);
     for(int y=0;y<h;y++){
        if(out){
           int at=src+y*a,i=at-stripAt;
@@ -117,16 +114,9 @@ public class DSP {
     p.put(status,(byte)0);return true;
  }
  public void setArg(int i,DeviceMemory m){args[i]=m;}
- /** Real 48 MB frame on the desktop; null in the emulator, which keeps only the last written strip. */
- public static byte[] frame;
+ /** Only the last written strip of a photo is kept, the rest is computed. */
  static byte[] strip;static int stripAt;
- public static int rowsWritten;
- public static boolean failWrite;
- static byte get(int at){
-    if(frame!=null)return frame[at];
-    int i=at-stripAt;
-    return strip!=null&&i>=0&&i<strip.length&&i%(2*canvas)<12000?strip[i]:pixel(at);
- }
+ static int rowsWritten;
  private static ByteBuffer raw(DeviceMemory m){
     ByteBuffer b=m instanceof CameraSequence.RawData?CameraSequence.place:((DeviceBuffer)m).big;
     if(m instanceof CameraSequence.RawData&&!m.isValid())throw new IllegalStateException("Copy with a photo that is gone");
@@ -140,20 +130,17 @@ public class DSP {
     if(((DeviceBuffer)args[0]).data[0]!=73||args[4]!=args[1]||p.getInt()!=0||p.getInt()!=w||p.getInt()!=w||w!=3024||h<1||src<0||dst<0||src+n>from.capacity()||dst+n>to.capacity())throw new IllegalStateException("Bad copy of an undeveloped photo");
     from.position(src);from.limit(src+n);to.position(dst);
     // Android 2.3 copies a whole put between two buffers through its small heap, so it goes in parts.
-    if(!failWrite)for(int at=0;at<n;at+=262144){from.limit(Math.min(src+n,src+at+262144));from.position(src+at);to.position(dst+at);to.put(from);}
+    copying(n);for(int at=0;at<n;at+=262144){from.limit(Math.min(src+n,src+at+262144));from.position(src+at);to.position(dst+at);to.put(from);}
     pool[p.getInt()-args[4].base]=0;return true;
  }
  private static boolean kind(DeviceMemory m){return m instanceof CameraSequence.RawData||m instanceof Undeveloped;}
  static final java.util.List<DeviceBuffer> all=new java.util.concurrent.CopyOnWriteArrayList<DeviceBuffer>();
- /** On the desktop, a second photo with its own bytes. */
- public static DeviceMemory second;public static byte[] frame2;
  private static byte[] small(DeviceMemory m){return m instanceof com.sony.scalar.graphics.OptimizedImage?((com.sony.scalar.graphics.OptimizedImage)m).px:null;}
  private static int room(DeviceMemory m){return small(m)!=null?small(m).length:m instanceof com.sony.scalar.graphics.OptimizedImage?50331648:m instanceof CameraSequence.RawData?25165824:((DeviceBuffer)m).getSize();}
  /** In the emulator only the last 250 rows of the two photos written last are kept, the rest is computed. */
- private static final byte[][] tail=fast?new byte[2][250*12128]:null;private static final DeviceMemory[] tailOf=new DeviceMemory[2];private static int lastTail;
+ private static final byte[][] tail=new byte[2][250*12128];private static final DeviceMemory[] tailOf=new DeviceMemory[2];private static int lastTail;
  private static int tail(DeviceMemory m){return tailOf[0]==m?0:tailOf[1]==m?1:-1;}
  private static final int TAIL=3750*12128;
- private static byte[] pixels(DeviceMemory m){return m==second?frame2:frame;}
  public static void forget(long p){nativeCall("drop",p);}
  /** Direct access: for a buffer its own memory, for a photo a real 48 MB in place of the computed one. */
  public static long pretend(DeviceMemory m){
@@ -172,7 +159,6 @@ public class DSP {
     if(m.real!=null){ByteBuffer b=m.real.duplicate();b.clear();b.position(at);b.get(r);return;}
     if(small(m)!=null){System.arraycopy(small(m),at,r,0,r.length);return;}
     if(m instanceof com.sony.scalar.graphics.OptimizedImage){
-       byte[] f=pixels(m);if(f!=null){System.arraycopy(f,at,r,0,r.length);return;}
        synchronized(tile){int t=tail(m);if(t>=0&&at>=TAIL){System.arraycopy(tail[t],at-TAIL,r,0,r.length);return;}}
        System.arraycopy(tile,at&4095,r,0,r.length);return;
     }
@@ -182,7 +168,7 @@ public class DSP {
     if(m.real!=null){ByteBuffer b=m.real.duplicate();b.clear();b.position(at);b.put(r);return;}
     if(small(m)!=null){System.arraycopy(r,0,small(m),at,r.length);return;}
     if(m instanceof com.sony.scalar.graphics.OptimizedImage){
-       byte[] f=pixels(m);synchronized(tile){rowsWritten++;if(f!=null)System.arraycopy(r,0,f,at,r.length);else if(at>=TAIL){int t=tail(m);if(t<0){t=1-lastTail;tailOf[t]=m;}lastTail=t;System.arraycopy(r,0,tail[t],at-TAIL,r.length);}}return;
+       synchronized(tile){rowsWritten++;if(at>=TAIL){int t=tail(m);if(t<0){t=1-lastTail;tailOf[t]=m;}lastTail=t;System.arraycopy(r,0,tail[t],at-TAIL,r.length);}}return;
     }
     ByteBuffer b=(m instanceof CameraSequence.RawData?CameraSequence.place:((DeviceBuffer)m).big!=null?((DeviceBuffer)m).big:ByteBuffer.wrap(((DeviceBuffer)m).data)).duplicate();b.clear();b.position(at);b.put(r);
  }
@@ -196,10 +182,12 @@ public class DSP {
     if(((DeviceBuffer)args[0]).data[0]!=73||args[4]!=args[1]||mode!=0||(src&7)!=0||(dst&7)!=0||status!=q.base+256)throw new IllegalStateException("Bad settings");
     if(!f.isValid()||!t.isValid())throw new IllegalStateException("Copy with a photo that is gone");
     if(src<0||dst<0||src+(h-1)*a+w>room(f)||dst+(h-1)*b+w>room(t)||f==q&&src<1024||t==q&&dst<1024){android.util.Log.e("MOCK","FATAL copy outside the named buffers");throw new IllegalStateException("Copy outside the named buffers");}
-    if(failWrite&&t instanceof com.sony.scalar.graphics.OptimizedImage){q.write(ByteBuffer.wrap(new byte[]{3}),1,256);return true;}
-    byte[] r=new byte[w];for(int y=0;y<h;y++){get(f,src+y*a,r);put(t,dst+y*b,r);}
+    if(Hooks.bad("chip error")){q.write(ByteBuffer.wrap(new byte[]{3}),1,256);return true;}
+    copying(h*w);byte[] r=new byte[w];for(int y=0;y<h;y++){get(f,src+y*a,r);put(t,dst+y*b,r);}
     q.write(ByteBuffer.wrap(new byte[1]),1,256);return true;
  }
+ /** The chip needs time for its copies. The hook says how much for a whole undeveloped photo. */
+ private static void copying(int bytes){int n=(int)((long)Hooks.time("copy",0)*bytes/24337152);if(n>0)android.os.SystemClock.sleep(n);}
  public boolean execute(){
     if(args[1] instanceof Undeveloped&&((Undeveloped)args[1]).piece)return named();
     if(kind(args[2])||kind(args[3]))return undeveloped();
@@ -211,24 +199,23 @@ public class DSP {
     int src=p.getInt()-args[2].base,dst=p.getInt()-args[3].base,w=p.getInt(),h=p.getInt();
     if(p.getInt()!=0||w!=6000)throw new IllegalStateException();
     int a=p.getInt()*2,b=p.getInt()*2,status=p.getInt()-args[4].base;
-    if(corruptRows>0&&h>=corruptRows)h-=1;
-    if(out&&fast&&frame==null)for(int y=0;y<h;y++){
+    DeviceMemory photo=args[out?2:3];
+    if(photo.real!=null){
+       if(!out&&Hooks.bad("chip error")){pool[status]=3;return true;}
+       byte[] row=new byte[w*2];for(int y=0;y<h;y++)if(out){get(photo,src+y*a,row);System.arraycopy(row,0,pool,dst+y*b,w*2);}else{System.arraycopy(pool,src+y*a,row,0,w*2);put(photo,dst+y*b,row);}
+    }
+    else if(out)for(int y=0;y<h;y++){
        int at=src+y*a,i=at-stripAt;
        if(strip!=null&&i>=0&&i+w*2<=strip.length&&i%(2*canvas)==0)System.arraycopy(strip,i,pool,dst+y*b,w*2);
        else System.arraycopy(tile,at&4095,pool,dst+y*b,w*2);
     }
-    else if(out)for(int y=0;y<h;y++)for(int x=0;x<w*2;x++)pool[dst+y*b+x]=second!=null&&args[2]==second?frame2[src+y*a+x]:get(src+y*a+x);
     else{
-       if(failWrite){pool[status]=3;return true;}
+       if(Hooks.bad("chip error")){pool[status]=3;return true;}
        if(dst==0)rowsWritten=0; // a new photo, also after one that was given up
        if(b!=2*canvas||dst!=rowsWritten*2*canvas)throw new IllegalStateException("Rows out of order");
-       byte[] f=second!=null&&args[3]==second?frame2:frame;
-       if(f!=null)for(int y=0;y<h;y++)System.arraycopy(pool,src+y*a,f,dst+y*b,w*2);
-       else{
-          strip=null;byte[] s=new byte[h*b];
-          for(int y=0;y<h;y++)System.arraycopy(pool,src+y*a,s,y*b,w*2);
-          strip=s;stripAt=dst;
-       }
+       strip=null;byte[] s=new byte[h*b];
+       for(int y=0;y<h;y++)System.arraycopy(pool,src+y*a,s,y*b,w*2);
+       strip=s;stripAt=dst;
        rowsWritten+=p.getInt(12);
     }
     pool[status]=0;return true;

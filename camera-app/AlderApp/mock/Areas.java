@@ -7,6 +7,13 @@ public class Areas {
  private final int[] kind=new int[3],used=new int[3];private int pool;
  /** A place for this many bytes, or -1. */
  public synchronized int take(int bytes){
+    int a=find(bytes);
+    if(a>=0&&saves>0&&free()==0)android.util.Log.e("MOCK","FATAL the last free area is taken during a save, bytes="+bytes);
+    return a;
+ }
+ private int saves;
+ synchronized void saving(boolean on){saves+=on?1:-1;}
+ private int find(int bytes){
     int k=0;for(int x:KINDS)if(bytes<=x*MB){k=x;break;}
     if(k==0&&bytes<=50331648)k=48;if(k==0)return -1;
     int n=48/k;

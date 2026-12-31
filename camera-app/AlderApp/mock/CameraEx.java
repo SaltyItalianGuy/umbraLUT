@@ -96,6 +96,7 @@ public class CameraEx {
  }
  public static CameraEx open(int i,OpenOptions opt){
     if(new java.io.File(android.os.Environment.getExternalStorageDirectory(),"A7PROBE/SLOWCAM").exists())android.os.SystemClock.sleep(3000);
+    Hooks.pause("open");
     android.util.Log.i("MOCK","camera opened");return live=new CameraEx();
  }
  public Camera getNormalCamera(){return c;}
@@ -106,22 +107,23 @@ public class CameraEx {
    if(s==null||s.locked||s.listener==null)throw new IllegalStateException("Sequence not armed");
    final java.io.File base=android.os.Environment.getExternalStorageDirectory();
    if(new java.io.File(base,"A7PROBE/TIMEOUT").exists())return;
-   s.locked=true;s.owed+=s.promised;
-   final boolean cancelled=new java.io.File(base,"A7PROBE/CANCEL").exists();
+   final boolean cancelled=new java.io.File(base,"A7PROBE/CANCEL").exists()||Hooks.bad("shot refused"),none=!cancelled&&Hooks.bad("photo missing");
+   s.locked=true;synchronized(CameraSequence.class){s.owed+=s.promised;if(cancelled||none)s.excused+=s.promised;}
    final int code=cancelled?1:0,n=++taken;final CameraSequence q=s;final CameraSequence.ShutterSequenceCallback cb=s.listener;
    final android.os.Handler h=new android.os.Handler(looper);
    // As on the a7 (0.50): the shutter waits while the place for undeveloped photos is taken.
-   h.post(new Runnable(){public void run(){if(CameraSequence.open!=null){if(!waits)android.util.Log.i("MOCK","shutter waits");waits=true;h.postDelayed(this,2);return;}waits=false;fire(h,code,cancelled,n,base,q,cb);}});
+   h.post(new Runnable(){public void run(){if(CameraSequence.open!=null){if(!waits)android.util.Log.i("MOCK","shutter waits");waits=true;h.postDelayed(this,2);return;}waits=false;fire(h,code,cancelled||none,n,base,q,cb);}});
  }
  private boolean waits;
- private void fire(android.os.Handler h,final int code,boolean cancelled,int n,java.io.File base,final CameraSequence q,final CameraSequence.ShutterSequenceCallback cb){
-   h.postDelayed(new Runnable(){public void run(){android.util.Log.i("MOCK","shutter "+(lookOn()?"WITH the look in the live view":"plain")+" wb="+c.getParameters().getWhiteBalance()+" "+c.getParameters().get("wt"));if(listener!=null)listener.onShutter(code,CameraEx.this);}},30);
-   if(!cancelled&&!(n>1&&new java.io.File(base,"A7PROBE/ONERAW").exists()))h.postDelayed(new Runnable(){public void run(){if(CameraSequence.open!=null)android.util.Log.e("MOCK","FATAL place for undeveloped photos still taken");cb.onShutterSequence(new CameraSequence.RawData(),q);}},300);
+ private void fire(android.os.Handler h,final int code,boolean none,int n,java.io.File base,final CameraSequence q,final CameraSequence.ShutterSequenceCallback cb){
+   h.postDelayed(new Runnable(){public void run(){android.util.Log.i("MOCK","shutter "+(lookOn()?"WITH the look in the live view":"plain")+" wb="+c.getParameters().getWhiteBalance()+" "+c.getParameters().get("wt"));if(listener!=null)listener.onShutter(code,CameraEx.this);}},Hooks.time("shutter",30));
+   if(n>1&&new java.io.File(base,"A7PROBE/ONERAW").exists()){q.excuse();none=true;}
+   if(!none)h.postDelayed(new Runnable(){public void run(){if(CameraSequence.open!=null)android.util.Log.e("MOCK","FATAL place for undeveloped photos still taken");cb.onShutterSequence(new CameraSequence.RawData(),q);}},Hooks.time("arrive",300));
  }
  public void cancelTakePicture(){}
  /** What makes the a7 refuse: several photos for one press. Known for continuous shooting, assumed for the rest. */
  boolean several(){Camera.Parameters p=c.getParameters();return !"single".equals(p.get("drive-mode"))||p.getInt("self-timer")!=0||!"off".equals(p.get("hdr-mode"))||"true".equals(p.get("multi-nr"));}
- public void release(){Camera.Parameters p=c.getParameters();android.util.Log.i("MOCK","own settings left drive="+p.get("drive-mode")+" timer="+p.get("self-timer")+" hdr="+p.get("hdr-mode")+" nr="+p.get("multi-nr"));c.release();live=null;}
+ public void release(){Camera.Parameters p=c.getParameters();android.util.Log.i("MOCK","own settings left drive="+p.get("drive-mode")+" timer="+p.get("self-timer")+" hdr="+p.get("hdr-mode")+" nr="+p.get("multi-nr")+" wb="+p.getWhiteBalance());c.release();live=null;}
  public interface ShutterSpeedChangeListener {void onShutterSpeedChange(ShutterSpeedInfo i,CameraEx c);}
  public interface ApertureChangeListener {void onApertureChange(ApertureInfo i,CameraEx c);}
  public interface AutoISOSensitivityListener {void onChanged(int v,CameraEx c);}
