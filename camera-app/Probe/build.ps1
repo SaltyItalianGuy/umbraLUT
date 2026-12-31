@@ -22,6 +22,7 @@ foreach($r in @('"A7PROBE"','"UPROBE"'),@('A7PROBE/','UPROBE/'),@('APP%04d.TXT',
 [IO.File]::WriteAllText("$PSScriptRoot/$dir/gen/Trace.java",$trace)
 
 $java=@(Get-ChildItem "$app/app","$app/engine",'../CameraView/src' -Filter *.java | Where-Object {$_.Name -ne 'Trace.java' -and !($Simulation -and $_.Name -eq 'SonyMap.java')} | ForEach-Object FullName)
+$java+=(Resolve-Path "$app/test/Builtin.java").Path
 $java+=@(Get-ChildItem app,src,"$dir/gen" -Recurse -Filter *.java -ErrorAction SilentlyContinue | ForEach-Object FullName)
 # sim/ has a ScalarProperties of its own, which can pretend to be another camera.
 if($Simulation){$java+=@(Get-ChildItem "$app/mock",sim -Recurse -Filter *.java | Where-Object {!($_.Name -eq 'ScalarProperties.java' -and $_.FullName -match '[\\/]mock[\\/]')} | ForEach-Object FullName)}
@@ -30,6 +31,13 @@ Confirm-Tool
 # BodyTest compares with the real SonyMap, which the simulation replaces.
 $tests=@(Get-ChildItem host -Filter *.java | Where-Object {!($Simulation -and $_.Name -eq 'BodyTest.java')})
 & javac -encoding ASCII -Xlint:-options -cp "$dir/classes;$api" -d "$dir/host" @($tests | ForEach-Object FullName)
+Confirm-Tool
+# The look that the app brings along, and its test.
+& node "$app/test/looks.js" "$dir/assets/looks" GOLD55
+Confirm-Tool
+& javac -encoding ASCII -Xlint:-options -cp "$dir/classes;$api" -d "$dir/host" "$app/test/host/BuiltinTest.java"
+Confirm-Tool
+& java -cp "$dir/host;$dir/classes;$api" cam.umbra.intercept.BuiltinTest "$dir/unit" "$dir/assets/looks"
 Confirm-Tool
 # Each class in host/ with the name *Test is a test. Its argument is an empty folder.
 foreach($t in $tests | Where-Object {$_.Name -like '*Test.java'}){
@@ -55,8 +63,8 @@ if(Test-Path lib/armeabi){Copy-Item lib/armeabi/*.so "$dir/lib/armeabi/"}
 $manifest=[IO.File]::ReadAllText("$PSScriptRoot/AndroidManifest.xml")
 if($Simulation){$manifest=$manifest.Replace('package="cam.umbra.probe"','package="cam.umbra.probesim"').Replace('<application ','<application android:name="cam.umbra.intercept.SimProbe" ')}
 [IO.File]::WriteAllText("$PSScriptRoot/$dir/AndroidManifest.xml",$manifest)
-New-Item -ItemType Directory -Force "$dir/assets"|Out-Null;Copy-Item "$app/sample/SAMPLE.YUV" "$dir/assets/"
-& "$tool/aapt.exe" package -f -S res -A "$dir/assets" -M "$dir/AndroidManifest.xml" -I $api -F "$dir/raw.apk"
+Copy-Item "$app/sample/SAMPLE.YUV" "$dir/assets/"
+& "$tool/aapt.exe" package -f -0 PACK -S res -A "$dir/assets" -M "$dir/AndroidManifest.xml" -I $api -F "$dir/raw.apk"
 Confirm-Tool
 Push-Location $dir
 try{

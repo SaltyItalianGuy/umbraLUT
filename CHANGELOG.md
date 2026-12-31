@@ -31,6 +31,7 @@ Not tried on a camera yet. Checked on the PC and in the Android 2.3.3 emulator.
 
 **For testing**
 - [Umbra Probe](camera-app/Probe), an app of its own that measures the camera and shows what each test found.
+- Umbra Test and Umbra Probe bring looks along. They copy them to the card when it has none that works.
 - A harness that runs the real shooting code on the PC with failures at every step, and a script for the emulator.
 
 ## 0.19.1

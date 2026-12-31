@@ -118,7 +118,7 @@ final class Shooter {
        if(!ready||armed||stopped||done||removed||screen.exiting())return;
        ready=false;
        try{
-          opening=true;watch=new Watch(this);watch.start();
+          opening=true;watch=new Watch(this);watch.start();screen.opens();
           log.line("PLAN "+plan+" / "+Spare.text());if(plan.raw)rawMemory();if(leaves())return;one=screen.simple||plan.raw&&raw==null;
           android.os.Process.setThreadPriority(one?android.os.Process.THREAD_PRIORITY_DEFAULT:android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY);
           if(!one){events=new HandlerThread("UmbraEvents",android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY);events.start();}
