@@ -328,7 +328,9 @@ final class Pieces extends PackedLut {
        took=job.get(15,TimeUnit.SECONDS);job=null;long c=0;for(Link l:link)c+=l.chip;
        note("LOOK done way="+way+" ms="+took+" chip on "+links+" links="+ms(c)+" read="+ms(readNs)+" write="+ms(writeNs)+" LUT="+ms(lutNs)+" links waiting="+ms(waitNs)+" threads="+CREW+" LUT ran on="+lutOn+" third="+third+(end-first==N?"":" strips "+first+" to "+end));
        if(end==N)ends();
-    }catch(ExecutionException e){throw new java.io.IOException(Trace.why(e.getCause()));}
+    }
+    // A look that failed is over. One that is late is not: it may still write into the photo.
+    catch(ExecutionException e){job=null;throw new java.io.IOException(Trace.why(e.getCause()));}
  }
  /** Kept for the last rows of every look. New ones each time were 0.3 MB for Java to clean up. */
  private final byte[] edge=new byte[8*LINE];private final ByteBuffer edgeBuf=ByteBuffer.allocateDirect(8*LINE);
