@@ -3,6 +3,7 @@ dist/
 build/
 release/
 camera-app/CalProbe/lib/
+camera-app/Probe/lib/
 # Part of the Android SDK, see docs/BUILDING.md
 camera-app/api10.jar
 # Signing keys never belong in here
