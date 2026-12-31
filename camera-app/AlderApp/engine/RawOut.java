@@ -195,11 +195,11 @@ final class RawOut {
  private void put(File file,int more)throws Exception{
     int f=-1;boolean ok=false,made=false;
     try{
-       synchronized(turn){f=good(PackedLut.begin(file.getPath()),"Not opened");}made=true;
-       for(int at=0,end=front.length+A7;at<end;at+=STEP){while(paused)Thread.sleep(5);synchronized(turn){good(PackedLut.add(f,all,at,Math.min(STEP,end-at)),"Not written");}log.beat();}
-       if(more>0)synchronized(turn){good(PackedLut.add(f,behind,0,more),"Not written");}
-       int g=f;f=-1;synchronized(turn){good(PackedLut.end(g),"Not finished");}ok=true;
-    }finally{if(f>=0)PackedLut.end(f);if(!ok&&made)file.delete();}
+       synchronized(turn){f=good(begin(file.getPath()),"Not opened");}made=true;
+       for(int at=0,end=front.length+A7;at<end;at+=STEP){while(paused)Thread.sleep(5);synchronized(turn){good(add(f,all,at,Math.min(STEP,end-at)),"Not written");}log.beat();}
+       if(more>0)synchronized(turn){good(add(f,behind,0,more),"Not written");}
+       int g=f;f=-1;synchronized(turn){good(end(g),"Not finished");}ok=true;
+    }finally{if(f>=0)end(f);if(!ok&&made)file.delete();}
  }
  /** The number of its JPEG. */
  private void name(Shot x)throws Exception{
@@ -228,6 +228,11 @@ final class RawOut {
     if(x.use!=null){s.looks.done(x.use);x.use=null;s.tally();}
     log.mark("RAW LOST "+x.n+" "+why);s.noRaw(x.n);
  }
+ /** When the write to the card that runs now began, or 0. The watch looks at it, because live view goes on beside a card that never answers. */
+ static volatile long cardAt;
+ static int begin(String path){cardAt=Shooter.now();try{return PackedLut.begin(path);}finally{cardAt=0;}}
+ static int add(int f,ByteBuffer from,int at,int bytes){cardAt=Shooter.now();try{return PackedLut.add(f,from,at,bytes);}finally{cardAt=0;}}
+ static int end(int f){cardAt=Shooter.now();try{return PackedLut.end(f);}finally{cardAt=0;}}
  private static int good(int r,String what)throws IOException{if(r<0)throw new IOException(what+", error "+-r);return r;}
  private final byte[] spot=Pieces.spot();private final Header.Room room=new Header.Room();
  /** In the folder of the photos. The camera gives a file a new name, but never moves it to another folder: in Probe 0.77 all ten RAWs
@@ -246,15 +251,15 @@ final class RawOut {
        x.marks=Pieces.marks(data,spot);
        if(s.simulated()&&new File(dir,"NORAW2").delete())throw new IOException("A failure made for the simulation");
        // The front is still empty. Until the end the file does not look like a photo.
-       synchronized(turn){file=temp(x);f=good(PackedLut.begin(file.getPath()),"Not opened");}made=true;
+       synchronized(turn){file=temp(x);f=good(begin(file.getPath()),"Not opened");}made=true;
        for(int at=0,end=front.length+A7;at<end;at+=STEP){
           long w=System.nanoTime();while(paused)Thread.sleep(5);
-          synchronized(turn){wait+=System.nanoTime()-w;good(PackedLut.add(f,all,at,Math.min(STEP,end-at)),"Not written");}
+          synchronized(turn){wait+=System.nanoTime()-w;good(add(f,all,at,Math.min(STEP,end-at)),"Not written");}
           log.beat();
        }
-       int g=f;f=-1;long w=System.nanoTime();synchronized(turn){wait+=System.nanoTime()-w;good(PackedLut.end(g),"Not finished");}
+       int g=f;f=-1;long w=System.nanoTime();synchronized(turn){wait+=System.nanoTime()-w;good(end(g),"Not finished");}
        ok=true;
-    }finally{if(f>=0)PackedLut.end(f);if(!ok&&made)file.delete();}
+    }finally{if(f>=0)end(f);if(!ok&&made)file.delete();}
     synchronized(shots){x.file=file;x.written=true;}
     log.mark("RAW "+x.n+" data written ms="+(System.nanoTime()-t)/1000000+" of which waiting ms="+wait/1000000+" to "+file.getParentFile().getName()+"/"+file.getName());s.again(0);
  }
@@ -264,7 +269,7 @@ final class RawOut {
     try{
        InputStream in=new FileInputStream(a);
        try{RandomAccessFile o=new RandomAccessFile(b,"rw");
-          try{byte[] c=new byte[1<<18];int n;while((n=in.read(c))>0){o.write(c,0,n);log.beat();}o.getFD().sync();if(!Arrays.equals(Pieces.marks(o,front.length,spot),marks))throw new IOException("The copy differs");}finally{o.close();}
+          try{byte[] c=new byte[1<<18];int n;while((n=in.read(c))>0){o.write(c,0,n);log.beat();cardAt=Shooter.now();}o.getFD().sync();if(!Arrays.equals(Pieces.marks(o,front.length,spot),marks))throw new IOException("The copy differs");}finally{o.close();}
        }finally{in.close();}
        ok=b.length()==a.length();if(!ok)throw new IOException("The copy is too short");
     }finally{if(!ok)b.delete();}
@@ -278,7 +283,7 @@ final class RawOut {
        // Not around a press. The data is on the card already, so this can wait for a pause.
        if(!stopped&&!s.calm())return;
        while(paused)Thread.sleep(5);
-       try{synchronized(turn){if(x.none)alone(x);else finish(x);}}
+       try{synchronized(turn){cardAt=Shooter.now();try{if(x.none)alone(x);else finish(x);}finally{cardAt=0;}}}
        catch(InterruptedException e){throw e;}catch(Exception e){lost(x,"stays as "+x.file.getName()+", "+Trace.why(e));continue;}
        ended(x);
     }

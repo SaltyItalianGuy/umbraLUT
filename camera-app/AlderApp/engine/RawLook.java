@@ -51,7 +51,7 @@ final class RawLook {
        synchronized(ready){ready[i]=true;ready.notifyAll();}}});p.looked();}catch(Throwable t){synchronized(ready){bad[0]=t;ready.notifyAll();}}}};
     int f=-1;boolean ok=false,made=false;
     try{
-       synchronized(turn){f=PackedLut.begin(to.getPath());}if(f<0)throw new IOException("Not opened, error "+-f);made=true;
+       synchronized(turn){f=RawOut.begin(to.getPath());}if(f<0)throw new IOException("Not opened, error "+-f);made=true;
        look.start();final int total=front+A7;
        for(int at=0,d=0;at<total;){
           int limit;
@@ -62,12 +62,12 @@ final class RawLook {
              if(limit-at<STEP&&d<n){ready.wait(200);continue;}
           }
           int k=Math.min(STEP,limit-at),e;while(p.paused())Thread.sleep(5);
-          synchronized(turn){e=PackedLut.add(f,all,at,k);}if(e<0)throw new IOException("Not written, error "+-e);at+=k;log.beat();
+          synchronized(turn){e=RawOut.add(f,all,at,k);}if(e<0)throw new IOException("Not written, error "+-e);at+=k;log.beat();
        }
-       if(more>0){int e;synchronized(turn){e=PackedLut.add(f,tail,0,more);}if(e<0)throw new IOException("Not written, error "+-e);}
-       int g=f;f=-1;int e;synchronized(turn){e=PackedLut.end(g);}if(e<0)throw new IOException("Not finished, error "+-e);
+       if(more>0){int e;synchronized(turn){e=RawOut.add(f,tail,0,more);}if(e<0)throw new IOException("Not written, error "+-e);}
+       int g=f;f=-1;int e;synchronized(turn){e=RawOut.end(g);}if(e<0)throw new IOException("Not finished, error "+-e);
        if(to.length()!=total+more)throw new IOException(to.getName()+" bytes="+to.length());ok=true;
-    }finally{try{if(look.isAlive()){synchronized(ready){if(!ok&&bad[0]==null)bad[0]=new IOException("Stopped");}look.join();}}finally{if(f>=0)PackedLut.end(f);if(!ok&&made)to.delete();}}
+    }finally{try{if(look.isAlive()){synchronized(ready){if(!ok&&bad[0]==null)bad[0]=new IOException("Stopped");}look.join();}}finally{if(f>=0)RawOut.end(f);if(!ok&&made)to.delete();}}
     return took[0];
  }
  /** How many pieces of a DNG are in memory at a time. */
@@ -89,17 +89,17 @@ final class RawLook {
     int f=-1;boolean ok=false,made=false;
     try{
        ByteBuffer h=room.duplicate();h.clear();h.put(front);
-       synchronized(turn){f=PackedLut.begin(to.getPath());}if(f<0)throw new IOException("Not opened, error "+-f);made=true;look.start();
+       synchronized(turn){f=RawOut.begin(to.getPath());}if(f<0)throw new IOException("Not opened, error "+-f);made=true;look.start();
        for(int y=0,d=0;y<total;){
           int k=Math.min(STEP,total-y),e;
           synchronized(ready){for(;;){while(d<parts&&ready[d])d++;if(bad[0]!=null)throw new IOException(Trace.why(bad[0]));if(front.length+Math.min(ROWS,d*PART)*Dng.ROW>=y+k)break;ready.wait(200);}}
           while(p.paused())Thread.sleep(5);
-          synchronized(turn){e=PackedLut.add(f,room,y%ring,k);}if(e<0)throw new IOException("Not written, error "+-e);
+          synchronized(turn){e=RawOut.add(f,room,y%ring,k);}if(e<0)throw new IOException("Not written, error "+-e);
           y+=k;log.beat();synchronized(ready){gone[0]=y;ready.notifyAll();}
        }
-       int g=f,e;f=-1;synchronized(turn){e=PackedLut.end(g);}if(e<0)throw new IOException("Not finished, error "+-e);
+       int g=f,e;f=-1;synchronized(turn){e=RawOut.end(g);}if(e<0)throw new IOException("Not finished, error "+-e);
        if(to.length()!=total)throw new IOException(to.getName()+" bytes="+to.length());ok=true;
-    }finally{try{synchronized(ready){if(!ok&&bad[0]==null)bad[0]=new IOException("Stopped");ready.notifyAll();}if(look.isAlive())look.join();}finally{if(f>=0)PackedLut.end(f);if(!ok&&made)to.delete();}}
+    }finally{try{synchronized(ready){if(!ok&&bad[0]==null)bad[0]=new IOException("Stopped");ready.notifyAll();}if(look.isAlive())look.join();}finally{if(f>=0)RawOut.end(f);if(!ok&&made)to.delete();}}
     return took[0]-waited[0]/threads/1000000;
  }
  /** rows: waits until the photo is in memory up to this row. */

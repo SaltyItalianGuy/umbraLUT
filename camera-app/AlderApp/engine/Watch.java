@@ -17,15 +17,15 @@ final class Watch extends Thread {
     for(;;){
        nap(500);
        if(p.cleaned)return;
-       // Shooting goes on beside a save, so a save that hangs has its own clock.
-       long save=p.savingAt;boolean hangs=save!=0&&Shooter.now()-save>LIMIT;
+       // Shooting goes on beside a save, so a save that hangs has its own clock. So has a RAW file, with more time for a slow card.
+       long save=p.savingAt,card=RawOut.cardAt;final boolean slow=card!=0&&Shooter.now()-card>2*LIMIT;boolean hangs=slow||save!=0&&Shooter.now()-save>LIMIT;
        if(!hangs){
           if(!working()){p.log.beat();continue;}
           if(p.log.quiet()<LIMIT+extra)continue;
        }
-       final String where=p.stage;
+       final String where=slow?"Writing a RAW file":p.stage;
        // The stuck thread may be inside the log, so the note gets its own thread and a limit.
-       limited(3000,new Runnable(){public void run(){p.log.mark("WATCH no progress for ms="+LIMIT+" at "+where+". Closing the app.");}});
+       limited(3000,new Runnable(){public void run(){p.log.mark("WATCH no progress for ms="+(slow?2*LIMIT:LIMIT)+" at "+where+". Closing the app.");}});
        p.stuck=true;
        p.phase("Stuck at "+where,"Checking the card, then closing the app.");
        if(!settled()){
