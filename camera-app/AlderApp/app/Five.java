@@ -367,7 +367,7 @@ final class Five implements Order {
        Object o=p.keeper;p.keeper=null;
        if(!s.removed&&o==null&&last!=null&&p==all.get(all.size()-1))try{o=make(last,true);last=null;hold(-1);}catch(Throwable t){s.log.mark("RESCUE "+Trace.why(t));}
        if(o!=null&&!s.removed&&!gap)try{pieces.area();}catch(Exception e){gap=true;}
-       if(s.removed||o==null||gap){s.release(o,true);if(!s.removed){s.log.mark("RESCUE "+(o==null?"nothing left of photo ":"no save possible for photo ")+p.n);s.screen.notice("PHOTO "+p.n+" COULD NOT BE SAVED");}gap=true;}
+       if(s.removed||o==null||gap){s.release(o,true);if(raw!=null)raw.jpeg(p.n,null);if(!s.removed){s.log.mark("RESCUE "+(o==null?"nothing left of photo ":"no save possible for photo ")+p.n);s.screen.notice("PHOTO "+p.n+" COULD NOT BE SAVED");}gap=true;}
        else{
           boolean small=true;try{small=(Integer)Shooter.call(o,"getWidth")<=624;}catch(Exception ignored){}
           if(small)s.screen.notice("PHOTO "+p.n+" ONLY SAVED SMALL");
