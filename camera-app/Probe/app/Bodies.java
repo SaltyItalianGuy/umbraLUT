@@ -1,5 +1,5 @@
 // umbraLUT. Copyright (C) 2026 SaltyItalianGuy. GPL-3.0-only, with the additional terms in NOTICE.md.
-package cam.alder.intercept;
+package cam.umbra.intercept;
 /** What is known about other bodies, and which of them could work one photo at a time. Only for tests: the app itself runs on the ILCE-7. */
 final class Bodies {
  /** Counts for every line but the a7. The sizes of a photo are Sony's published ones. */

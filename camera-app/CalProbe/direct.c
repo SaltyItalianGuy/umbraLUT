@@ -19,7 +19,7 @@ void look_row7(uint32_t *p,int words,const uint32_t *map,int row,int kind);
 typedef int (*Map)(void*,unsigned,unsigned,void**,void**,unsigned*,int*);
 typedef int (*Unmap)(void*,void*,unsigned,int);
 typedef struct {uint8_t *data;unsigned size;void *util,*base;unsigned mapped;int fd;Unmap unmap;} Open;
-#define DIR(name) Java_cam_alder_intercept_Direct_##name
+#define DIR(name) Java_cam_umbra_intercept_Direct_##name
 static jlong fail(JNIEnv *e,const char *s){jclass c=(*e)->FindClass(e,"java/io/IOException");if(c)(*e)->ThrowNew(e,c,s);return 0;}
 JNIEXPORT jlong JNICALL DIR(map)(JNIEnv *e,jclass t,jint address,jint bytes){
  if(!address||bytes<=0||bytes>50331648)return fail(e,"Address or size");

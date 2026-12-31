@@ -7,7 +7,7 @@
 #include "../../CalProbe/rawlook.h"
 #include "../../CalProbe/rawnoise.h"
 #include "bench.h"
-#define CALL(type,name) JNIEXPORT type JNICALL Java_cam_alder_intercept_Bench_##name
+#define CALL(type,name) JNIEXPORT type JNICALL Java_cam_umbra_intercept_Bench_##name
 // The same numbers as in Bench.java.
 enum {ADDRESS=-1,SIZE=-2,CHOICE=-3,UNCHECKED=-4,DIFFERENT=-5,PROCESSOR=-6,OVERLAP=-7};
 #define AT(p) ((uint8_t*)(intptr_t)(p))
@@ -77,7 +77,7 @@ CALL(jlong,chase)(JNIEnv *e,jclass t,jlong p,jint size,jint span,jint step,jint 
  a=nano()-a;*(volatile uint32_t*)d=at;return a;
 }
 // ---- Made-up looks and photos ----
-// The places of Umbra Studio's steps for U and V, PLACES in desktop/engine.js.
+// The places of Umbra Lab's steps for U and V, PLACES in desktop/engine.js.
 static const uint8_t STEPS[128]={
  0,7,14,20,27,34,41,47,54,60,66,72,77,81,85,89,92,95,98,101,104,107,109,112,114,116,118,120,122,124,126,128,
  130,132,134,136,138,140,142,144,147,150,152,155,158,162,165,168,171,175,180,184,189,195,200,206,211,216,221,226,232,237,243,249,

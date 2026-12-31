@@ -3,7 +3,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert'),fs=require('fs'),os=require('os'),path=require('path');
 const {check}=require('./rawcheck.js');
-const W=6048,H=4024,FRONT=fs.readFileSync(path.join(__dirname,'../AlderApp/raw/FRONT.BIN')),dir=fs.mkdtempSync(path.join(os.tmpdir(),'rawcheck'));
+const W=6048,H=4024,FRONT=fs.readFileSync(path.join(__dirname,'../UmbraApp/raw/FRONT.BIN')),dir=fs.mkdtempSync(path.join(os.tmpdir(),'rawcheck'));
 test.after(()=>fs.rmSync(dir,{recursive:true}));
 const tag=(b,d,k)=>{for(let i=0;i<b.readUInt16LE(d);i++)if(b.readUInt16LE(d+2+12*i)===k)return d+10+12*i;throw Error('no tag '+k);};
 const notes=(b,e)=>{const m=b.readUInt32LE(tag(b,e,0x927c));return b[m]===83?m+12:m;};

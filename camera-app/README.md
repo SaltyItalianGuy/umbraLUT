@@ -6,13 +6,13 @@ The app that runs on the Sony a7 (ILCE-7), version 0.19.1. In the camera's app l
 
 | Folder | What is in it |
 |---|---|
-| `AlderApp/app` | The app: shooting, menu, looks, photo viewer |
-| `AlderApp/engine` | Look files, RAW files, memory of the image chip, saving, safety limits |
-| `AlderApp/chip` | Scripts that make the two files for the image chip, see [their page](AlderApp/chip/README.md) |
-| `AlderApp/raw` | The pattern for the RAW files the app writes |
-| `AlderApp/sample` | The landscape in the look menu, and the script that makes it from any photo |
-| `AlderApp/host` | The tests on the PC |
-| `AlderApp/mock` | The simulated camera |
+| `UmbraApp/app` | The app: shooting, menu, looks, photo viewer |
+| `UmbraApp/engine` | Look files, RAW files, memory of the image chip, saving, safety limits |
+| `UmbraApp/chip` | Scripts that make the two files for the image chip, see [their page](UmbraApp/chip/README.md) |
+| `UmbraApp/raw` | The pattern for the RAW files the app writes |
+| `UmbraApp/sample` | The landscape in the look menu, and the script that makes it from any photo |
+| `UmbraApp/host` | The tests on the PC |
+| `UmbraApp/mock` | The simulated camera |
 | `CalProbe` | The fast loops in C |
 | `CameraView` | The screen while shooting |
 

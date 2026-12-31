@@ -22,7 +22,7 @@ static int TURNS=1;   // halves rounded up and down in turn, as in the newer loo
 static Dither dither(const string&n){
  Dither d(4096);TURNS=n!="today";
  if(n=="today"){for(int i=0;i<4096;i++){uint32_t t=DITHER[i>>6&3][i&3];for(int k=0;k<4;k++)d[i][k]=(t>>(8*k)&3)*4+2;}return d;}
- if(n=="alder"){for(int i=0;i<4096;i++){uint32_t t=IRREGULAR16[i>>6][i&63];d[i]={uint8_t(t&15),uint8_t(t>>8&15),uint8_t(t>>16&15),uint8_t(t>>24)};}return d;}
+ if(n=="umbra"){for(int i=0;i<4096;i++){uint32_t t=IRREGULAR16[i>>6][i&63];d[i]={uint8_t(t&15),uint8_t(t>>8&15),uint8_t(t>>16&15),uint8_t(t>>24)};}return d;}
  if(n=="blue4"){d=dither("blue");for(auto&x:d)for(int k=0;k<4;k++)x[k]=(x[k]>>2)*4+2;return d;}   // the same pattern with 4 strengths instead of 16
  if(n=="none"){for(auto&x:d)x={8,8,8,8};return d;}
  static std::map<string,vector<int>> keep;auto vc=[&](int w,int s){string k=std::to_string(w)+"_"+std::to_string(s);if(!keep.count(k))keep[k]=voidcluster(w,64,s);return keep[k];};

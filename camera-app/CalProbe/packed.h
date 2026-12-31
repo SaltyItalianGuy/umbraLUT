@@ -84,7 +84,7 @@ static inline __attribute__((always_inline)) void mixed_loop(uint32_t *p,int wor
   for(;p<stop;p++,k++)*p=kind_pair(*p,t[k&63],k&1?B:A,map,kind);
  }
 }
-// Each kind gets its own copy of the loop, so no choice is made per pixel. 0 is the loop Alder uses now.
+// Each kind gets its own copy of the loop, so no choice is made per pixel. 0 is the loop Umbra uses now.
 static inline void kind_loop(uint32_t *p,int words,const uint32_t *map,int row,int kind){
  switch(kind){
   case 1:mixed_loop(p,words,map,row,1);break;

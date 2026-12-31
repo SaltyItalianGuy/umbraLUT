@@ -1,8 +1,8 @@
 // umbraLUT. Parts Copyright (C) 2026 EnglandLobster (Sony LUT Camera), the rest Copyright (C) 2026 SaltyItalianGuy. GPL-3.0-only, see CREDITS.md and NOTICE.md.
 // The look straight in the memory of Sony's image chip, row by row.
 // The burst copies follow copyFromDevice and copyToDevice in native/uyvy.cpp of Sony LUT Camera, revision ebe1a81,
-// https://github.com/EnglandLobster/sony-lut-camera, GPL-3.0. Changed for Alder 2026-12-28: C, whole blocks of 128 bytes only.
-// The table prefetch and the table sorted by neighbouring colours are its ideas too, written new for Alder's own table.
+// https://github.com/EnglandLobster/sony-lut-camera, GPL-3.0. Changed for Umbra 2026-12-28: C, whole blocks of 128 bytes only.
+// The table prefetch and the table sorted by neighbouring colours are its ideas too, written new for Umbra's own table.
 #include "packed.h"
 #include "newsteps.h"
 #include <string.h>

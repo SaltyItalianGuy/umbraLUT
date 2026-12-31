@@ -1,5 +1,5 @@
 // umbraLUT. Copyright (C) 2026 SaltyItalianGuy. GPL-3.0-only, with the additional terms in NOTICE.md.
-package cam.alder.intercept;
+package cam.umbra.intercept;
 import com.sony.scalar.graphics.OptimizedImage;
 import java.nio.*;
 import java.util.*;

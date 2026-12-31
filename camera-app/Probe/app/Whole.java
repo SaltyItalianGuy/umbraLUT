@@ -1,5 +1,5 @@
 // umbraLUT. Copyright (C) 2026 SaltyItalianGuy. GPL-3.0-only, with the additional terms in NOTICE.md.
-package cam.alder.intercept;
+package cam.umbra.intercept;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -19,7 +19,7 @@ final class Whole {
  static int share(final int high,int crew,final Work w)throws IOException{
     final AtomicInteger next=new AtomicInteger();final Throwable[] bad=new Throwable[1];Thread[] t=new Thread[crew];int on=0;
     try{for(;on<crew;on++){
-       Thread x=new Thread("AlderWhole"){public void run(){
+       Thread x=new Thread("UmbraWhole"){public void run(){
           try{w.begin();for(int y;(y=next.getAndAdd(JOB))<high;)w.rows(y,Math.min(JOB,high-y));}
           catch(Throwable e){synchronized(bad){bad[0]=e;}}
        }};

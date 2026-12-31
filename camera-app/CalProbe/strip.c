@@ -18,7 +18,7 @@ static uint32_t sample(const jint *lut,int y,int u,int v){
  return MIX(0xff00ffu,0x800080u)|MIX(0xff00u,0x8000u);
 }
 static int luma(uint32_t c){return 19595*(c>>16)+38470*((c>>8)&255)+7471*(c&255);}
-JNIEXPORT jboolean JNICALL Java_cam_alder_intercept_GoldLut_transform(JNIEnv* e,jclass type,jbyteArray data,jintArray table){
+JNIEXPORT jboolean JNICALL Java_cam_umbra_intercept_GoldLut_transform(JNIEnv* e,jclass type,jbyteArray data,jintArray table){
  if(!data||!table||(*e)->GetArrayLength(e,data)!=96512||(*e)->GetArrayLength(e,table)!=4913)return JNI_FALSE;
  jint* lut=(*e)->GetIntArrayElements(e,table,0);
  if(!lut)return JNI_FALSE;
@@ -41,7 +41,7 @@ JNIEXPORT jboolean JNICALL Java_cam_alder_intercept_GoldLut_transform(JNIEnv* e,
 
 // Store signed Y, Cb and Cr changes for each 4x4x4 bin, preserving
 // fine input variations instead of replacing colours with bin centres.
-JNIEXPORT jboolean JNICALL Java_cam_alder_intercept_GoldLut_build(JNIEnv* e,jclass type,jintArray table,jintArray cache){
+JNIEXPORT jboolean JNICALL Java_cam_umbra_intercept_GoldLut_build(JNIEnv* e,jclass type,jintArray table,jintArray cache){
  if(!table||!cache||(*e)->GetArrayLength(e,table)!=4913||(*e)->GetArrayLength(e,cache)!=262144)return JNI_FALSE;
  jint* lut=(*e)->GetIntArrayElements(e,table,0);
  if(!lut)return JNI_FALSE;
@@ -60,7 +60,7 @@ JNIEXPORT jboolean JNICALL Java_cam_alder_intercept_GoldLut_build(JNIEnv* e,jcla
  (*e)->ReleaseIntArrayElements(e,table,lut,JNI_ABORT);
  return map!=0;
 }
-JNIEXPORT jboolean JNICALL Java_cam_alder_intercept_GoldLut_fast(JNIEnv* e,jclass type,jbyteArray data,jintArray cache){
+JNIEXPORT jboolean JNICALL Java_cam_umbra_intercept_GoldLut_fast(JNIEnv* e,jclass type,jbyteArray data,jintArray cache){
  if(!data||!cache||(*e)->GetArrayLength(e,data)!=96512||(*e)->GetArrayLength(e,cache)!=262144)return JNI_FALSE;
  jint* map=(*e)->GetIntArrayElements(e,cache,0);
  if(!map)return JNI_FALSE;
@@ -81,7 +81,7 @@ JNIEXPORT jboolean JNICALL Java_cam_alder_intercept_GoldLut_fast(JNIEnv* e,jclas
  return bytes!=0;
 }
 // Same arithmetic as fast(), over a slice of a larger array.
-JNIEXPORT jboolean JNICALL Java_cam_alder_intercept_GoldLut_slice(JNIEnv* e,jclass type,jbyteArray data,jint from,jint count,jintArray cache){
+JNIEXPORT jboolean JNICALL Java_cam_umbra_intercept_GoldLut_slice(JNIEnv* e,jclass type,jbyteArray data,jint from,jint count,jintArray cache){
  if(!data||!cache||from<0||count<=0||(count&3)||from>(*e)->GetArrayLength(e,data)-count||(*e)->GetArrayLength(e,cache)!=262144)return JNI_FALSE;
  jint* map=(*e)->GetIntArrayElements(e,cache,0);
  if(!map)return JNI_FALSE;
@@ -102,7 +102,7 @@ JNIEXPORT jboolean JNICALL Java_cam_alder_intercept_GoldLut_slice(JNIEnv* e,jcla
  return bytes!=0;
 }
 // Offsets over a slice of a direct buffer, so worker threads need no array copies.
-JNIEXPORT jboolean JNICALL Java_cam_alder_intercept_GoldLut_direct(JNIEnv* e,jclass type,jobject data,jint from,jint count,jobject table){
+JNIEXPORT jboolean JNICALL Java_cam_umbra_intercept_GoldLut_direct(JNIEnv* e,jclass type,jobject data,jint from,jint count,jobject table){
  uint8_t *base=(*e)->GetDirectBufferAddress(e,data);
  const int32_t *map=(*e)->GetDirectBufferAddress(e,table);
  if(!base||!map||from<0||count<=0||(count&3)||from>(*e)->GetDirectBufferCapacity(e,data)-count||(*e)->GetDirectBufferCapacity(e,table)<1048576)return JNI_FALSE;
@@ -120,7 +120,7 @@ JNIEXPORT jboolean JNICALL Java_cam_alder_intercept_GoldLut_direct(JNIEnv* e,jcl
 
 // ---- Table size test. Tables live in native memory, outside the 24 MB Java heap. ----
 #include <stdlib.h>
-#define CLS(name) Java_cam_alder_intercept_TableTest_##name
+#define CLS(name) Java_cam_umbra_intercept_TableTest_##name
 static int bytesPer(int direct){return direct?3:4;}
 JNIEXPORT jlong JNICALL CLS(make)(JNIEnv* e,jclass t,jint bits,jboolean direct){
  if(bits<6||bits>8||(direct&&bits!=8))return 0;
@@ -180,7 +180,7 @@ void packed_run7(uint32_t *p,int words,const uint32_t *map,int row);
 #else
 static void packed_run7(uint32_t *p,int words,const uint32_t *map,int row){packed_loop(p,words,map,row);}
 #endif
-#define PCK(name) Java_cam_alder_intercept_PackedLut_##name
+#define PCK(name) Java_cam_umbra_intercept_PackedLut_##name
 static inline uint32_t inv(int v){return (uint32_t)(~(v<-128?-128:v>127?127:v)&255);}
 JNIEXPORT jlong JNICALL PCK(make)(JNIEnv* e,jclass t){return (jlong)(intptr_t)malloc(4u<<18);}
 JNIEXPORT void JNICALL PCK(drop)(JNIEnv* e,jclass t,jlong p){free((void*)(intptr_t)p);}
@@ -337,7 +337,7 @@ void raw_dng7(uint32_t *p,int rows,const uint32_t *map,const uint8_t *dither,int
 #define raw_run7 raw_loop
 #define raw_dng7 raw_dng
 #endif
-#define RWL(name) Java_cam_alder_intercept_RawLook_##name
+#define RWL(name) Java_cam_umbra_intercept_RawLook_##name
 JNIEXPORT jint JNICALL RWL(size)(JNIEnv* e,jclass t){return RAW_BYTES;}
 // p: RAW_BYTES. places: 256 places of the steps for red, green and blue.
 JNIEXPORT jboolean JNICALL RWL(lists)(JNIEnv* e,jclass t,jlong p,jshortArray places){

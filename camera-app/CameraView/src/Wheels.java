@@ -1,5 +1,5 @@
 // umbraLUT. Copyright (C) 2026 SaltyItalianGuy. GPL-3.0-only, with the additional terms in NOTICE.md.
-package cam.alder.view;
+package cam.umbra.view;
 
 /** What each wheel does, as on the a7 itself. No Android classes, so it can be tested on the PC. */
 public final class Wheels {
