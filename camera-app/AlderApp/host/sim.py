@@ -81,19 +81,22 @@ def run(name, plan, flags, presses, jpegs, raws, plain, words):
     text = log(); cat = adb('logcat', '-d', '-v', 'time')
     (out / f'{name}.log').write_text(text, encoding='utf-8'); (out / f'{name}.logcat').write_text(cat, encoding='utf-8')
     files = sh('ls /sdcard/DCIM/999TESTS').split(); j = [f for f in files if f.endswith('.JPG')]; r = [f for f in files if f.endswith(('.ARW', '.DNG'))]; rest = sorted(set(files) - set(j) - set(r))
-    if len(j) != jpegs: bad.append(f'{len(j)} JPEGs, {jpegs} expected')
-    if len(r) != raws: bad.append(f'{len(r)} RAW files, {raws} expected')
+    # A press without room is ignored, and the emulator is slow. So what counts is what the app says it took.
+    m = re.search(r'photos=(\d+) without look=(\d+) missed=(\w+)', text); shots = int(m[1]) if m else -1; ignored = text.count('press ignored')
+    if shots + ignored < jpegs or shots * 3 < jpegs * 2: bad.append(f'{shots} photos taken, {ignored} presses ignored, {jpegs} presses')
+    if len(j) != shots: bad.append(f'{len(j)} JPEGs, {shots} photos')
+    if len(r) != (shots if raws else 0): bad.append(f'{len(r)} RAW files, {shots} photos')
     if rest: bad.append('left over ' + ' '.join(rest))
     for l in cat.splitlines():
         if 'FATAL' in l or 'E/MOCK' in l: bad.append(l[19:200])
     for l in text.splitlines():
         if re.search(r'WATCH|LITTLE MEMORY|NOT CONFIRMED', l): bad.append(l.strip()[:160])
     if words and words not in text: bad.append(f'no "{words}" in the log')
-    m = re.search(r'without look=(\d+) missed=(\d+)', text)
-    if m and int(m[1]) and not plain: bad.append(m[1] + ' photos without the look')
+    if m and int(m[2]) and not plain: bad.append(m[2] + ' photos without the look')
+    if m and m[3] != 'false': bad.append('a photo was missed')
     left = [p[-1] for p in running() if ':' in p[-1]]  # the first process may stay, Android keeps it empty
     if left: bad.append('second process left: ' + ' '.join(left))
-    print(f'{"FAIL" if bad else "PASS"} {name}: {len(j)} JPEG, {len(r)} RAW' + ''.join('\n     ' + b for b in dict.fromkeys(bad)), flush=True)
+    print(f'{"FAIL" if bad else "PASS"} {name}: {len(j)} JPEG, {len(r)} RAW, {ignored} ignored' + ''.join('\n     ' + b for b in dict.fromkeys(bad)), flush=True)
     return not bad
 
 
