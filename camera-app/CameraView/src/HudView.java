@@ -34,6 +34,8 @@ public final class HudView extends View {
  private final RectF picture=new RectF();
  private final int[] bars=new int[HudFormat.BARS];
  private boolean fixed,held,stale;
+ /** What changed during a capture, in screen pixels. stale: all of it. */
+ private final Rect late=new Rect();
  private float sx=1,sy=1,H=427,screenAspect;
  // The baselines of the bottom row and of the histogram, from the top of the picture.
  private float foot=415,base=415;
@@ -178,15 +180,17 @@ public final class HudView extends View {
    if(pass(new Runnable(){public void run(){hold(v);}}))return;
    if(v==held)return;
    held=v;
-   if(!v&&stale){stale=false;invalidate();}
+   if(v)return;
+   if(stale)invalidate();else if(!late.isEmpty())invalidate(late);
+   stale=false;late.setEmpty();
  }
  private void redraw(){if(held)stale=true;else invalidate();}
  private void touch(int item){
    if(!items.on(item))return;
-   if(held){stale=true;return;}
    RectF r=place[item];
-   invalidate((int)Math.floor(picture.left+r.left*sx)-1,(int)Math.floor(picture.top+r.top*sy)-1,
-     (int)Math.ceil(picture.left+r.right*sx)+1,(int)Math.ceil(picture.top+r.bottom*sy)+1);
+   int left=(int)Math.floor(picture.left+r.left*sx)-1,top=(int)Math.floor(picture.top+r.top*sy)-1,
+     right=(int)Math.ceil(picture.left+r.right*sx)+1,bottom=(int)Math.ceil(picture.top+r.bottom*sy)+1;
+   if(held)late.union(left,top,right,bottom);else invalidate(left,top,right,bottom);
  }
  protected void onSizeChanged(int w,int h,int ow,int oh){arrange();}
  private void arrange(){
