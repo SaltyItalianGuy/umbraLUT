@@ -189,7 +189,12 @@ public class DSP {
     int src=p.getInt()-args[2].base,dst=p.getInt()-args[3].base,w=p.getInt(),h=p.getInt();
     if(p.getInt()!=0||w!=6000)throw new IllegalStateException();
     int a=p.getInt()*2,b=p.getInt()*2,status=p.getInt()-args[4].base;
-    if(out)for(int y=0;y<h;y++){
+    DeviceMemory photo=args[out?2:3];
+    if(photo.real!=null){
+       if(!out&&Hooks.bad("chip error")){pool[status]=3;return true;}
+       byte[] row=new byte[w*2];for(int y=0;y<h;y++)if(out){get(photo,src+y*a,row);System.arraycopy(row,0,pool,dst+y*b,w*2);}else{System.arraycopy(pool,src+y*a,row,0,w*2);put(photo,dst+y*b,row);}
+    }
+    else if(out)for(int y=0;y<h;y++){
        int at=src+y*a,i=at-stripAt;
        if(strip!=null&&i>=0&&i+w*2<=strip.length&&i%(2*canvas)==0)System.arraycopy(strip,i,pool,dst+y*b,w*2);
        else System.arraycopy(tile,at&4095,pool,dst+y*b,w*2);

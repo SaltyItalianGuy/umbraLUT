@@ -123,7 +123,7 @@ public class CameraEx {
  public void cancelTakePicture(){}
  /** What makes the a7 refuse: several photos for one press. Known for continuous shooting, assumed for the rest. */
  boolean several(){Camera.Parameters p=c.getParameters();return !"single".equals(p.get("drive-mode"))||p.getInt("self-timer")!=0||!"off".equals(p.get("hdr-mode"))||"true".equals(p.get("multi-nr"));}
- public void release(){Camera.Parameters p=c.getParameters();android.util.Log.i("MOCK","own settings left drive="+p.get("drive-mode")+" timer="+p.get("self-timer")+" hdr="+p.get("hdr-mode")+" nr="+p.get("multi-nr"));c.release();live=null;}
+ public void release(){Camera.Parameters p=c.getParameters();android.util.Log.i("MOCK","own settings left drive="+p.get("drive-mode")+" timer="+p.get("self-timer")+" hdr="+p.get("hdr-mode")+" nr="+p.get("multi-nr")+" wb="+p.getWhiteBalance());c.release();live=null;}
  public interface ShutterSpeedChangeListener {void onShutterSpeedChange(ShutterSpeedInfo i,CameraEx c);}
  public interface ApertureChangeListener {void onApertureChange(ApertureInfo i,CameraEx c);}
  public interface AutoISOSensitivityListener {void onChanged(int v,CameraEx c);}
