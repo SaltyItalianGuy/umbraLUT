@@ -2,7 +2,7 @@
 package cam.alder.intercept;
 import java.io.*;
 import java.util.*;
-import java.util.concurrent.ExecutorService;
+import java.util.concurrent.*;
 
 /** Android keeps the process of an app that was closed, with all memory it still holds. Two of them next to each other leave too little for
     a RAW. Here is decided when a process has to end after its screen is gone. Nothing in here runs while photos are taken. */
@@ -11,10 +11,10 @@ final class Leftover {
  static int rows(boolean raw,boolean lut){return !raw?1500:lut?850:750;}
  private static final ArrayList<Object> held=new ArrayList<Object>();
  /** Threads that still ran when everything was given back. They may be writing a photo, so nothing they use is given back and the process
-     does not end before them. Anything else than a thread or a pool counts as never finished. */
+     does not end before them. The same for a camera that is still being opened. Anything else counts as never finished. */
  static synchronized void hold(Object... o){held.addAll(Arrays.asList(o));}
  static synchronized boolean busy(){
-    for(Object o:held)if(o instanceof Thread?((Thread)o).isAlive():!(o instanceof ExecutorService)||!((ExecutorService)o).isTerminated())return true;
+    for(Object o:held)if(!(o instanceof Thread?!((Thread)o).isAlive():o instanceof ExecutorService?((ExecutorService)o).isTerminated():o instanceof Future&&((Future<?>)o).isDone()))return true;
     return false;
  }
  private static synchronized boolean clean(){return held.isEmpty();}

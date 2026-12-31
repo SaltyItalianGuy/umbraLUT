@@ -8,7 +8,18 @@ public class ProcessTest {
  private static void check(boolean b,String s){AppTest.check(b,s);}
  static void run(File root)throws Exception{
     leftover(root);
+    late();
     System.out.println("PASS closing and the end of a process");
+ }
+ /** A camera that opens after the app gave up waiting. */
+ private static void late()throws Exception{
+    for(int i=0;i<2;i++){
+       final CountDownLatch opens=new CountDownLatch(1);final Object[] undone=new Object[1];
+       Late l=new Late(){Object open()throws Exception{opens.await();return "camera";}void undo(Object o){undone[0]=o;}};
+       FutureTask<Object> f=new FutureTask<Object>(l);Thread t=new Thread(f);t.start();
+       if(i==0){check(l.leave(),"not there yet");Leftover.hold(f);check(Leftover.busy(),"the process ends while the camera opens");opens.countDown();t.join();check("camera".equals(undone[0])&&!Leftover.busy(),"a late camera is given back");}
+       else{opens.countDown();t.join();check(!l.leave()&&undone[0]==null&&"camera".equals(f.get()),"a camera that came just in time");}
+    }
  }
  private static void leftover(File root)throws Exception{
     check(Leftover.rows(false,false)==1500&&Leftover.rows(false,true)==1500&&Leftover.rows(true,false)==750&&Leftover.rows(true,true)==850,"rows");

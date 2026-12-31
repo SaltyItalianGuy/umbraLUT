@@ -129,7 +129,10 @@ final class Shooter {
           try{opt.getMethod("setRecordingMode",Integer.TYPE).invoke(settings,0);}catch(Exception ignored){}
           opt.getMethod("setTargetMedia",String.class).invoke(settings,sd.mediaId);
           final Method openCamera=ce.getMethod("open",Integer.TYPE,opt);final Object with=settings;
-          ex=there(new java.util.concurrent.Callable<Object>(){public Object call()throws Exception{return openCamera.invoke(null,0,with);}});
+          ex=there(new Late(){
+             Object open()throws Exception{return openCamera.invoke(null,0,with);}
+             void undo(Object o){log.mark("CameraEx.open came back too late");release(o,false);}
+          });
           cam=(Camera)call(ex,"getNormalCamera");
           cam.setPreviewDisplay(holder);
           watchShutter(ce);
@@ -230,7 +233,11 @@ final class Shooter {
     if(events==null)return c.call();
     java.util.concurrent.FutureTask<Object> f=new java.util.concurrent.FutureTask<Object>(c);new Handler(events.getLooper()).post(f);
     try{return f.get(15,java.util.concurrent.TimeUnit.SECONDS);}
-    catch(java.util.concurrent.ExecutionException e){Throwable t=e.getCause();throw t instanceof Exception?(Exception)t:e;}
+    catch(java.util.concurrent.TimeoutException e){
+       if(c instanceof Late&&!((Late)c).leave())return f.get();
+       // Another try beside this one would open the camera twice.
+       releaseFailed=true;Leftover.hold(f);throw e;
+    }catch(java.util.concurrent.ExecutionException e){Throwable t=e.getCause();throw t instanceof Exception?(Exception)t:e;}
  }
  private Object options(int saves)throws Exception{
     Class<?> type=cls(SEQ+"$Options");Object o=type.newInstance();
