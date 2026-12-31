@@ -1,9 +1,9 @@
 # umbraLUT. Copyright (C) 2026 SaltyItalianGuy. GPL-3.0-only, with the additional terms in NOTICE.md.
 # Builds the camera app. docs/BUILDING.md says what has to be there first.
-param([switch]$Simulation,[string]$Keystore="$HOME/.android/debug.keystore",[string]$Alias='androiddebugkey',[string]$Password='android')
+param([switch]$Simulation,[string]$Keystore="$HOME/.android/debug.keystore",[string]$Alias='androiddebugkey',[string]$Password='android',[string]$Sdk="$env:LOCALAPPDATA/Android/Sdk")
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
-$tool="$env:LOCALAPPDATA/Android/Sdk/build-tools/34.0.0"
+$tool="$Sdk/build-tools/34.0.0"
 $api='../api10.jar'
 $dir="build/$(if($Simulation){'mock'}else{'release'})"
 $libs='libumbracopy.so','libstrip.so','libumbramap.so'
