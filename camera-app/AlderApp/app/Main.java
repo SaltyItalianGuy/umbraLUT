@@ -54,7 +54,7 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
    started=plan.copy();
    screens++;if(plan.raw||made!=null)PackedLut.most=Leftover.rows(plan.raw,plan.lut);if(made==null)made=plan.toString();
    setup=new Setup(this,answers);
-   log=new Trace();born();looks=new Looks(store,log);
+   log=new Trace();crashes(log);born();looks=new Looks(store,log);
    samples=new Samples(getAssets(),log,new Samples.App(){
      public boolean busy(){Shooter s=shooter;return !browsing&&s!=null&&(s.waiting>0||s.half);}
      public void ready(){menu.invalidate();}
@@ -183,6 +183,16 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
      catch(RuntimeException e){log.line("AWAKE refused "+Trace.why(e));}
    }};
    if(h!=null)h.post(r);else r.run();
+ }
+ private static volatile Trace told;
+ /** Writes into the log why the app crashed. Android then does what it always does. Once for each process. */
+ private static void crashes(Trace log){
+   boolean first=told==null;told=log;if(!first)return;
+   final Thread.UncaughtExceptionHandler android=Thread.getDefaultUncaughtExceptionHandler();
+   Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler(){public void uncaughtException(Thread t,Throwable e){
+     try{StringWriter w=new StringWriter();e.printStackTrace(new PrintWriter(w));told.mark("CRASH in "+t.getName()+"\r\n"+w);SystemClock.sleep(500);}catch(Throwable ignored){}
+     android.uncaughtException(t,e);
+   }});
  }
  /** How long the camera took from starting this app's process to its first line of code. */
  private void born(){

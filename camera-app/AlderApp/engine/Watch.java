@@ -35,6 +35,8 @@ final class Watch extends Thread {
        if(p.cleaned)return;
        p.phase("Closing the app","Switch the camera off and on before the next photo.");
        nap(2500);
+       // Android's message, not a call of Sony's. Without it the camera might never go to sleep by itself again.
+       limited(1000,new Runnable(){public void run(){p.screen.awake(false);}});
        p.screen.runOnUiThread(new Runnable(){public void run(){p.screen.finish();}});
        nap(1000);
        android.os.Process.killProcess(android.os.Process.myPid());
