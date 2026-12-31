@@ -157,6 +157,8 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
  }
  private volatile boolean lost;
  boolean unlucky(){return lost||exiting;}
+ /** The app closes. Opening the camera has to stop then: its thread hears of it only afterwards. Any thread. */
+ boolean exiting(){return exiting;}
  /** One photo at a time with RAW, until the app starts again. */
  volatile boolean simple;
  boolean simulated(){return false;}

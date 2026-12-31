@@ -113,11 +113,11 @@ final class Shooter {
  }
  void arm(SurfaceHolder holder){
     synchronized(access){
-       if(!ready||armed||stopped||done||removed)return;
+       if(!ready||armed||stopped||done||removed||screen.exiting())return;
        ready=false;
        try{
           opening=true;watch=new Watch(this);watch.start();
-          log.line("PLAN "+plan+" / "+Spare.text());if(plan.raw)rawMemory();one=screen.simple||plan.raw&&raw==null;
+          log.line("PLAN "+plan+" / "+Spare.text());if(plan.raw)rawMemory();if(leaves())return;one=screen.simple||plan.raw&&raw==null;
           android.os.Process.setThreadPriority(one?android.os.Process.THREAD_PRIORITY_DEFAULT:android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY);
           if(!one){events=new HandlerThread("AlderEvents",android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY);events.start();}
           step("CameraEx.open");
@@ -131,7 +131,9 @@ final class Shooter {
           cam=(Camera)call(ex,"getNormalCamera");
           cam.setPreviewDisplay(holder);
           watchShutter(ce);
+          if(leaves())return;
           step("Own settings");own=new OwnSettings(ex,cam,log);own.simulated=simulated();own.left(screen.getSharedPreferences("alder",0));own.single();
+          if(leaves())return;
           step("CameraSequence.open");
           Class<?> cs=cls(SEQ);
           final Method openSequence=cs.getMethod("open",ce);
@@ -145,6 +147,7 @@ final class Shooter {
                 return null;
              }
           });
+          if(leaves())return;
           step("Register");
           Method register=cs.getMethod("setShutterSequenceCallback",cb,cls(SEQ+"$Options"));
           try{register.invoke(sequence,callback,options(1));}
@@ -163,6 +166,7 @@ final class Shooter {
           }
           registered=true;
           lock(false);
+          if(leaves())return;
           step("Live view");
           cam.startPreview();liveAt=readyAt=now();
           counted();
@@ -178,16 +182,21 @@ final class Shooter {
        finally{opening=false;}
     }
  }
+ /** The camera or the user has closed the app while it opens. After 0.4 had opened the camera beside Sony's own software, no app got it any more. */
+ private boolean leaves(){
+    if(!screen.exiting())return false;
+    log.mark("OPENING stopped after "+stage+", the app closes");end("Closing","");return true;
+ }
  /** Memory for one RAW, before the camera opens, as in Probe 0.80. The look's own memory comes first, so the check counts it. */
  private void rawMemory(){
     if(screen.simple)return;
     step("Memory for RAW");long t=now();
-    while(!looks.loaded()&&!stopped&&!screen.unlucky()&&now()-t<8000)SystemClock.sleep(10);
+    while(!looks.loaded()&&!screen.unlucky()&&now()-t<8000)SystemClock.sleep(10);
     RawOut r=null;
     try{
        r=new RawOut(this,sd.root,screen.front());boolean ok=r.reserve();
        // Right after a change of mode the app that just closed may still be giving its memory back.
-       for(int i=0;i<4&&!ok&&!stopped;i++){SystemClock.sleep(300);log.beat();ok=r.reserve();}
+       for(int i=0;i<4&&!ok&&!screen.exiting();i++){SystemClock.sleep(300);log.beat();ok=r.reserve();}
        if(ok&&plan.lut){r.look=new RawLook(log);r.dng=screen.dng();}
        if(ok){raw=r;PackedLut.spare=Spare.LEAVE*1024;}
        else shortOf="LITTLE MEMORY: TAKE THE BATTERY OUT BRIEFLY";
