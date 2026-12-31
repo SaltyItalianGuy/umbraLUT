@@ -13,7 +13,7 @@ import java.util.*;
  * them together. busy(true) keeps that change back during a capture, busy(false) makes it, so no turn
  * is lost and none gets in the way of a photo.
  */
-public final class CameraControls implements HudMenu.Rows {
+public final class CameraControls {
  private static final String INPUT="com.sony.scalar.sysutil.ScalarInput",SETTINGS="com.sony.scalar.sysutil.didep.Settings";
  private static final int EV_DIAL=620,POLL_MS=1000;
  private final HudView hud;
@@ -278,10 +278,6 @@ public final class CameraControls implements HudMenu.Rows {
    }catch(Throwable e){note("Focus spot size "+why(e));}
  }
  private static android.graphics.Rect rect(Object info)throws Exception{return (android.graphics.Rect)info.getClass().getField("rect").get(info);}
- public int first(){return 0;}
- public String title(){return "Shooting settings";}
- public boolean picks(){return false;}
- public void at(int row){}
  public int count(){return settings.length;}
  public String name(int row){return settings[row].name;}
  public String value(int row){synchronized(settings){Setting s=settings[row];return s.keys.length==0?"Not available":s.at<0?"--":Labels.of(s.keys[s.at]);}}

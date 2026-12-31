@@ -33,7 +33,6 @@ final class Viewer extends View {
    super(c);this.app=app;this.hud=hud;this.log=log;
    setVisibility(GONE);setWillNotDraw(false);p.setTypeface(Typeface.DEFAULT_BOLD);p.setStrokeJoin(Paint.Join.ROUND);
  }
- boolean isOpen(){return open;}
  /** Reads the list in the background, long before the viewer is needed. */
  void start(File root){
    synchronized(lock){if(over||loader!=null)return;photos=new Photos(root);refresh=true;}

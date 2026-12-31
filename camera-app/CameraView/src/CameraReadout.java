@@ -79,7 +79,7 @@ public final class CameraReadout {
      short[] y=h==null?null:(short[])h.getClass().getField("Y").get(h);
      if(y==null)return;
      if(!graphSeen){graphSeen=true;note("Histogram bins="+y.length);}
-     final short[] copy=y.clone();last=copy;
+     final short[] copy=y.clone();
      ui.post(new Runnable(){public void run(){if(!closed)hud.setHistogram(copy);}});
    }});
  }
@@ -114,8 +114,6 @@ public final class CameraReadout {
  }
  /** After a wheel turn. AUTO keeps the value the camera picked until it reports another. */
  void iso(int setting){boolean auto=setting==0;if(!auto||!autoIso)iso(setting,auto);autoIso=auto;}
- /** The newest histogram, for tests that compare one look with another. */
- public volatile short[] last;
  /** Stops drawing and reading out the histogram while a photo is taken. Any thread. */
  public void hold(final boolean v){
    held=v;

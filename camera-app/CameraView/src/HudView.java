@@ -177,7 +177,6 @@ public final class HudView extends View {
    held=v;
    if(!v&&stale){stale=false;invalidate();}
  }
- public boolean held(){return held;}
  private void redraw(){if(held)stale=true;else invalidate();}
  private void touch(int item){
    if(!items.on(item))return;
