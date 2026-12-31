@@ -14,7 +14,7 @@ final class Direct {
  static native boolean rows(long p,int at,int stride,long q,int out,int outStride,int width,int rows,long lut,int row,int kind,int todo,int way,boolean seven,long[] time);
  static native boolean take(long p,int at,int stride,int width,int rows,ByteBuffer into,int to);
  static final int W=BufferTest.W,H=PackedLut.H,LINE=BufferTest.LINE,STEP=2*BufferTest.STRIDE;
- private long p;final int bytes;final long openNs;
+ long p;final int bytes;final long openNs;
  /** address: exactly as Sony reports it. */
  Direct(Object memory,int address,int bytes,boolean simulated)throws Exception{
     this.bytes=bytes;long t=System.nanoTime();

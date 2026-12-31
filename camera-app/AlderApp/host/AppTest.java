@@ -81,6 +81,7 @@ public class AppTest {
     one.raw=two.raw=true;check(!one.same(two)&&About.of(one)==About.BOTH&&About.of(two)==About.LUT,"plan with RAW");
     looks(root);
     samples(root);
+    BodyTest.all(root);
     System.out.println("PASS layout, looks, samples, photos on the card");
  }
 }
