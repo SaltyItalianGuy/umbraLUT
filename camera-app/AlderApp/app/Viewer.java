@@ -19,7 +19,7 @@ import java.util.*;
 final class Viewer extends View {
  interface App {int saving();void close(String why);}
  private static final class Shot{JpegHead head;Bitmap thumb,view;boolean bad;String why;long retry;}
- private static final int WHITE=0xffffffff,EDGE=0xe0000000,THUMBS=30;
+ private static final int WHITE=0xffffffff,EDGE=0xe0000000,THUMBS=30,NEWEST=12;
  private final App app;private final HudView hud;private final Trace log;
  private final Handler ui=new Handler();
  private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG|Paint.DITHER_FLAG);
@@ -77,6 +77,12 @@ final class Viewer extends View {
  private void trim(){
    for(int i=0;i<keys.size();i++){Shot s=shots.get(keys.get(i));if(s!=null&&!kept(i)){drop(s);if(Math.abs(i-at)>THUMBS){if(s.thumb!=null)s.thumb.recycle();shots.remove(keys.get(i));}}}
  }
+ /** Closed, only the small pictures of the newest photos stay, where PLAY begins. The rest of the memory belongs to the photos. */
+ private void thin(){
+   if(shots.size()<=NEWEST)return;
+   Set<String> stay=new HashSet<String>(keys.subList(0,Math.min(NEWEST,keys.size())));
+   for(Iterator<Map.Entry<String,Shot>> i=shots.entrySet().iterator();i.hasNext();){Map.Entry<String,Shot> e=i.next();if(!stay.contains(e.getKey())){Shot s=e.getValue();drop(s);if(s.thumb!=null)s.thumb.recycle();i.remove();}}
+ }
  private boolean relist;private int job;private String jobKey;private JpegHead jobHead;
  private static final int LIST=1,HEAD=2,VIEW=3;
  /** Closed, the card is read once, for the first PLAY, and not while photos wait. Reading it at every photo took time and memory from the shooting. */
@@ -105,6 +111,7 @@ final class Viewer extends View {
        while(true){
          if(over)return;
          next();if(job!=0)break;
+         if(!open){if(data.length>0)data=new byte[0];thin();}
          long wait=again==0?0:Math.max(1,again-SystemClock.uptimeMillis());
          try{lock.wait(wait);}catch(InterruptedException e){return;}
        }
