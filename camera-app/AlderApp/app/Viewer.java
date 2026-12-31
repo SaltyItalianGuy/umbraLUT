@@ -26,7 +26,7 @@ final class Viewer extends View {
  /** Guards the list, the place in it and the loaded pictures. */
  private final Object lock=new Object();
  private Photos photos;private List<String> keys=new ArrayList<String>();private final Map<String,Shot> shots=new HashMap<String,Shot>();
- private int at,way=1;private boolean open,refresh,over,listed;private long again;
+ private int at,way=1;private boolean open,refresh,over;private volatile boolean listed;private long again;
  private Thread loader;
 
  Viewer(Context c,App app,HudView hud,Trace log){
@@ -42,9 +42,9 @@ final class Viewer extends View {
  void open(){
    if(open||loader==null)return;
    openedAt=wentAt=SystemClock.uptimeMillis();timing=2;seen=0;steps=0;
-   synchronized(lock){open=true;at=0;way=1;refresh=true;tight=0;lock.notifyAll();}
+   synchronized(lock){open=true;at=0;way=1;refresh=true;listed=false;tight=0;lock.notifyAll();}
    loader.setPriority(Thread.NORM_PRIORITY);
-   log.line("VIEWER open, photos="+keys.size()+" listed="+listed);
+   log.line("VIEWER open, photos="+keys.size());
    setVisibility(VISIBLE);invalidate();
    ticked=openedAt;ui.removeCallbacks(tick);ui.postDelayed(tick,TICK);
  }
@@ -65,8 +65,8 @@ final class Viewer extends View {
    log.line("VIEWER closed after "+seen+" photos");
  }
  void end(){close();synchronized(lock){over=true;for(Shot s:shots.values())if(s.thumb!=null)s.thumb.recycle();shots.clear();lock.notifyAll();}}
- /** A photo may have been added. */
- void changed(){synchronized(lock){refresh=true;lock.notifyAll();}if(open)invalidate();}
+ /** A photo may have been added. Closed, only the first list can still be missing: open() reads the newest folder anyway. */
+ void changed(){if(!open&&listed)return;synchronized(lock){refresh=true;lock.notifyAll();}if(open)invalidate();}
 
  // Loading.
  /** How little memory there is: 0 keeps eight pictures, 1 three, 2 only the one in sight, 3 that one at half the size. In RAW-LUT the
@@ -80,10 +80,12 @@ final class Viewer extends View {
  }
  private boolean relist;private int job;private String jobKey;private JpegHead jobHead;
  private static final int LIST=1,HEAD=2,VIEW=3;
+ /** Closed, the card is read once, for the first PLAY, and not while photos wait. Reading it at every photo took time and memory from the shooting. */
+ static boolean rests(boolean open,boolean listed,int saving){return !open&&(listed||saving>0);}
  private void next(){
    job=0;long now=SystemClock.uptimeMillis();
+   if(rests(open,listed,app.saving())){again=0;return;}
    if(refresh||again>0&&now>=again&&(again=0)==0&&relist){refresh=false;relist=false;again=0;job=LIST;return;}
-   if(!open)return;
    for(int k=0;k<7&&job==0;k++)want(at+(k==0?0:k==1?way:k==2?2*way:k==3?-way:(k-1)*way),true);
    for(int k=6;k<12&&job==0;k++)want(at+k*way,false);
  }
@@ -234,7 +236,7 @@ final class Viewer extends View {
  protected void onDraw(Canvas c){
    long begun=SystemClock.uptimeMillis();c.drawColor(0xff000000);
    String key=null;Shot s=null;int n,i;boolean known;
-   synchronized(lock){n=keys.size();i=at;known=listed;if(i<n){key=keys.get(i);s=shots.get(key);}
+   synchronized(lock){n=keys.size();i=at;known=listed;if(known&&i<n){key=keys.get(i);s=shots.get(key);}
      JpegHead h=s==null?null:s.head;
      if(h!=null){
        if(s.view!=null){RectF r=hud.picture();c.drawBitmap(s.view,Math.round(r.centerX()-s.view.getWidth()/2f),Math.round(r.centerY()-s.view.getHeight()/2f),null);}

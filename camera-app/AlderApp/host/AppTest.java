@@ -79,6 +79,10 @@ public class AppTest {
     c.advance("101TESTS/_DSC0003.JPG");check(c.verify(16,16)==null&&c.raw("101TESTS/_DSC0003.JPG")==null,"nothing left");
     Shooter.Plan one=new Shooter.Plan(),two=one.copy();two.lut=true;check(one.same(two),"RAW-LUT counts only with RAW");
     one.raw=two.raw=true;check(!one.same(two)&&About.of(one)==About.BOTH&&About.of(two)==About.LUT,"plan with RAW");
+    // The closed viewer reads the list once and leaves the card alone from then on, whatever happens.
+    check(!Viewer.rests(false,false,0)&&Viewer.rests(false,false,1),"first list only while no photo waits");
+    check(Viewer.rests(false,true,0)&&Viewer.rests(false,true,3),"closed viewer stays off the card");
+    check(!Viewer.rests(true,true,3)&&!Viewer.rests(true,false,0),"open viewer goes on during saves");
     looks(root);
     samples(root);
     System.out.println("PASS layout, looks, samples, photos on the card");
