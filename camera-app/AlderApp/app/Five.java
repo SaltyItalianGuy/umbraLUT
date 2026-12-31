@@ -319,8 +319,7 @@ final class Five implements Order {
  private void write(Photo p,Object o,String when)throws Exception{
     s.stage="Photo "+p.n+" saving";
     try{s.hand(o,"photo "+p.n+(p.gold?" with "+p.look.name:" without look")+(pieces.busy()?" during a look":"")+when,false,p.n);}
-    finally{hold(-1);all.remove(p);s.looks.done(p.look);}
-    s.release(p.keeper,true);p.keeper=null;
+    finally{hold(-1);all.remove(p);s.looks.done(p.look);s.release(p.keeper,true);p.keeper=null;}
  }
  /** Just before a save. If the last undeveloped photo is still open, a press would have to wait for the save. So the save waits:
      for the next photo to be developed when nothing waits behind that one, which closes it, otherwise for a pause in the presses. */
