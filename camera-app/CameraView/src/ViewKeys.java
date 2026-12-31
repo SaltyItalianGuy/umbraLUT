@@ -49,7 +49,7 @@ public final class ViewKeys {
      return true;
    }
    if(list||fn){
-     if(once){spot(false);if(list&&menu.open())shut();else{if(!menu.open())had=controls.onSpot();menu.toggle(list?app.looks():app.settings());}}
+     if(once){spot(false);if(menu.open()&&(list||menu.shows(app.settings())))shut();else{if(!menu.open())had=controls.onSpot();menu.show(list?app.looks():app.settings());}}
      return true;
    }
    boolean shutter=e.getScanCode()==516||e.getScanCode()==518||e.getKeyCode()==KeyEvent.KEYCODE_FOCUS||e.getKeyCode()==KeyEvent.KEYCODE_CAMERA;

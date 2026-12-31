@@ -72,7 +72,6 @@ public final class HudMenu extends View {
  public void onClose(Runnable r){closed=r;}
  public boolean open(){return rows!=null;}
  public boolean shows(Rows r){return rows==r;}
- public void toggle(Rows r){if(rows==r)close();else show(r);}
  public void show(Rows r){rows=r;row=NAMES;top=0;show(true);invalidate();}
  public void close(){if(rows==null)return;rows=null;show(false);if(closed!=null)closed.run();}
  /** Up and down, through the rows and the names on top. It stops at both ends. */
