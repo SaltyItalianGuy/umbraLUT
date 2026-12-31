@@ -444,8 +444,10 @@ def build(shot, plan, photos_, raw=None):
     if raw:
         k = [r for x in l for r in x.raws]
         s.append('%d ARW, %d DNG' % (k.count('ARW'), k.count('DNG')))
-        if k.count(raw) < n:
-            bad.append('%d of %d %s' % (k.count(raw), n, raw))
+        # Photos with a DNG are no ARW that is missing.
+        want = n - k.count('DNG')
+        if k.count(raw) < want:
+            bad.append('%d of %d %s' % (k.count(raw), want, raw))
     slow = [w for w, v, most in (('exposure', press, 120), ('ready', ready, 900), ('look', look, 1400)) if v and max(v) > most and not (raw and w == 'look')]
     if slow:
         s.append('slower than expected: ' + ', '.join(slow))
