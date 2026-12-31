@@ -331,8 +331,8 @@ final class RawOut {
     if(writer!=null)try{
        for(int i=0;i<250&&writer.isAlive()&&left()>0&&!s.removed;i++){log.beat();writer.join(100);}
        over=true;writer.join(8000);
-       if(writer.isAlive()||reader.isAlive()){log.mark("RAW threads still busy, their memory is kept");return;}
-    }catch(InterruptedException e){Thread.currentThread().interrupt();return;}
+       if(writer.isAlive()||reader.isAlive()){Leftover.hold(reader,writer);log.mark("RAW threads still busy, their memory is kept");return;}
+    }catch(InterruptedException e){Leftover.hold(reader,writer);Thread.currentThread().interrupt();return;}
     // A write that still hangs must not make the watch of the next opening close the app.
     finally{cardAt=0;}
     synchronized(shots){for(Shot x:shots)log.mark("RAW LOST "+x.n+(x.file==null?"":" stays as "+x.file.getName()));}

@@ -96,7 +96,7 @@ public class CameraEx {
  }
  public static CameraEx open(int i,OpenOptions opt){
     if(new java.io.File(android.os.Environment.getExternalStorageDirectory(),"A7PROBE/SLOWCAM").exists())android.os.SystemClock.sleep(3000);
-    return live=new CameraEx();
+    android.util.Log.i("MOCK","camera opened");return live=new CameraEx();
  }
  public Camera getNormalCamera(){return c;}
  public interface ShutterListener {void onShutter(int code, CameraEx camera);}

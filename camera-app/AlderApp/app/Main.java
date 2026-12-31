@@ -37,6 +37,8 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
  private Sd.Session card;
  private SharedPreferences store;
  private final Shooter.Plan plan=new Shooter.Plan();
+ /** The one this screen was started with. The menu changes the other one at once, but this process cannot follow it. */
+ private Shooter.Plan started;
  protected volatile Shooter shooter;
  private volatile SurfaceHolder surface;
  private volatile boolean exiting;
@@ -49,10 +51,10 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
    getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
    store=getSharedPreferences("alder",MODE_PRIVATE);
    plan.raw=store.getBoolean("raw",false);plan.lut=store.getBoolean("rawlut",false);dng=store.getBoolean("dng",false);preview=store.getBoolean("preview",true);rawWhite=store.getString("rawwhite","");
-   // A DNG needs a little more memory than a look on JPEGs.
-   if(plan.raw)PackedLut.most=plan.lut?850:750;
+   started=plan.copy();
+   screens++;if(plan.raw||made!=null)PackedLut.most=Leftover.rows(plan.raw,plan.lut);if(made==null)made=plan.toString();
    setup=new Setup(this,answers);
-   log=new Trace();born();looks=new Looks(store,log);
+   log=new Trace();crashes(log);born();looks=new Looks(store,log);
    samples=new Samples(getAssets(),log,new Samples.App(){
      public boolean busy(){Shooter s=shooter;return !browsing&&s!=null&&(s.waiting>0||s.half);}
      public void ready(){menu.invalidate();}
@@ -106,6 +108,8 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
  }
  private void unplace(){
    final HandlerThread t=painter;if(t==null)return;painter=null;
+   // Without a window of their own the readings are on this thread, which cannot wait for itself.
+   if(hud.home().getLooper()==Looper.myLooper()){t.quit();return;}
    hud.home().post(new Runnable(){public void run(){if(windowed)try{getWindowManager().removeView(hud);}catch(RuntimeException ignored){}windowed=false;t.quit();}});
    try{t.join(1500);}catch(InterruptedException ignored){}
    t.quit();
@@ -135,7 +139,7 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
    if(exiting)return;
    if(!looks.ready){lost=true;Shooter s=shooter;if(s!=null)s.unusable();return;}
    changed();Shooter x=shooter;if(x!=null)x.nudge();
-   told();
+   told();log.line("PROCESSES"+Leftover.census(new File("/proc"),getPackageName()));
    if(!setup.open()){
      if(looks.all.isEmpty())notice("NO LOOKS ON THE CARD. CONNECT THE CAMERA TO UMBRA STUDIO.");
      else if(!looks.broken.isEmpty())notice(looks.broken.size()==1?looks.broken.get(0)[0]+" CANNOT BE USED, SEE LOOKS":looks.broken.size()+" LOOKS CANNOT BE USED, SEE LOOKS");
@@ -158,6 +162,8 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
  }
  private volatile boolean lost;
  boolean unlucky(){return lost||exiting;}
+ /** The app closes. Opening the camera has to stop then: its thread hears of it only afterwards. Any thread. */
+ boolean exiting(){return exiting;}
  /** One photo at a time with RAW, until the app starts again. */
  volatile boolean simple;
  boolean simulated(){return false;}
@@ -178,6 +184,16 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
    }};
    if(h!=null)h.post(r);else r.run();
  }
+ private static volatile Trace newest;
+ /** Writes into the log why the app crashed. Android then does what it always does. Once for each process. */
+ private static void crashes(Trace log){
+   boolean first=newest==null;newest=log;if(!first)return;
+   final Thread.UncaughtExceptionHandler android=Thread.getDefaultUncaughtExceptionHandler();
+   Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler(){public void uncaughtException(Thread t,Throwable e){
+     try{StringWriter w=new StringWriter();e.printStackTrace(new PrintWriter(w));newest.mark("CRASH in "+t.getName()+"\r\n"+w);SystemClock.sleep(500);}catch(Throwable ignored){}
+     android.uncaughtException(t,e);
+   }});
+ }
  /** How long the camera took from starting this app's process to its first line of code. */
  private void born(){
    try{
@@ -189,7 +205,7 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
  /** Opens the camera. The look, the log and the card stay. */
  private void next(){
    if(exiting)return;
-   Shooter s=new Shooter(this,worker,log,looks,plan.copy());shooter=s;changed();
+   Shooter s=new Shooter(this,worker,log,looks,started);shooter=s;changed();
    s.check(card);if(lost)s.unusable();
    if(surface!=null)s.arm(surface);
  }
@@ -283,18 +299,46 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
    }
    private void after(final Shooter s){if(s.cleaned)over();else worker.postDelayed(new Runnable(){public void run(){after(s);}},50);}
    private void over(){
-     shut.countDown();
-     try{loader.join(5000);}catch(InterruptedException ignored){}
-     stuck.end();looks.close();log.close(getFilesDir());
+     // The watch ends with the camera, but the card can still hang below.
+     ui.postDelayed(hangs,20000);
+     try{
+       try{loader.join(5000);}catch(InterruptedException ignored){}
+       boolean ends=ends();log.line("PROCESS made for "+made+(ends?" ends":" stays")+" after closing");
+       stuck.end();looks.close();log.close(getFilesDir());
+       // Before the other process starts, which needs it for its own photos.
+       if(ends)PackedLut.release();
+     }finally{shut.countDown();}
      runOnUiThread(new Runnable(){public void run(){
-       if(isFinishing())return;
-       // Only when all went well, and not when the camera itself closes the app.
-       if(switching&&!paused){startActivity(new Intent(Main.this,twin()));overridePendingTransition(0,0);}
-       finish();
+       ui.removeCallbacks(hangs);ended=true;Shooter s=shooter;
+       if(!isFinishing()){
+         // Only when all went well, and not when the camera itself closes the app.
+         if(switching&&!paused&&(s==null||!s.failed)){startActivity(new Intent(Main.this,twin()));overridePendingTransition(0,0);}
+         finish();
+       }
+       gone();
      }});thread.quit();
    }});
  }
- /** Counted down once the camera and its memory are given back. */
+ /** Screens of this process that are not gone or have not finished closing, and the way of shooting its memory was taken for. A new screen
+     can start before the old one is gone. On the screen's thread. */
+ private static int screens;private static volatile String made;
+ private boolean destroyed,ended,counted,hung;
+ /** Closing got stuck after the camera was given back. The spare log stays, and the next start saves it as a LOST file. */
+ private final Runnable hangs=new Runnable(){public void run(){hung=ended=true;finish();gone();}};
+ /** True for the process that is only for one session, see Again. */
+ protected boolean second(){return false;}
+ private boolean ends(){Shooter s=shooter;return Leftover.ends(second(),switching,hung||s!=null&&s.failed,made,plan.toString());}
+ /** The screen is gone, the camera given back and the log closed, in whichever order. Only then may the process end. */
+ private void gone(){
+   if(!destroyed||!ended||counted)return;
+   counted=true;screens--;ui.post(last);
+ }
+ private final Runnable last=new Runnable(){public void run(){
+   int v=Leftover.verdict(screens,ends(),Leftover.busy());
+   if(v==Leftover.WAIT)ui.postDelayed(this,1000);
+   else if(v==Leftover.END){android.util.Log.i("ALDER","process ends");android.os.Process.killProcess(android.os.Process.myPid());}
+ }};
+ /** Counted down once the camera and its memory are given back and the log is closed. */
  private final java.util.concurrent.CountDownLatch shut=new java.util.concurrent.CountDownLatch(1);
  /** The camera takes over, for example when it is switched off. In 0.4 Sony's own software started while the memory was
      still being given back, and afterwards no app got it any more. So this waits, and Android starts the next app later. */
@@ -311,10 +355,7 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
    unplace();
    super.onPause();
  }
- protected void onDestroy(){if(registered)unregisterReceiver(removal);super.onDestroy();
-   // Nothing of this process may be left when the setting is changed back.
-   if(switching)android.os.Process.killProcess(android.os.Process.myPid());
- }
+ protected void onDestroy(){if(registered)unregisterReceiver(removal);super.onDestroy();destroyed=true;gone();}
  public void onBackPressed(){leave();}
  private void leave(){
    Shooter s=shooter;quit=true;
@@ -358,7 +399,7 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
  };
  private static String shown(LookFile.White w){return w.kelvin>0?w.kelvin+" K":Labels.of(w.mode);}
  /** After a list was closed. Another way of shooting needs other memory, see Again. */
- private void planned(){
+ void planned(){
    store.edit().putBoolean("raw",plan.raw).putBoolean("rawlut",plan.lut).putBoolean("dng",dng).putBoolean("preview",preview).commit();
    Shooter s=shooter;
    if(s!=null&&s.raw!=null)s.raw.dng=dng;
@@ -405,8 +446,9 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
    if(out){if(down)leave();return true;}
    if(x==null)return true;
    if(x.done){
-     // Try again after a problem.
-     if(centre&&down&&x.failed&&x.cleaned&&looks.ready){x.failed=false;worker.post(new Runnable(){public void run(){if(shooter==x)next();}});}
+     // Try again after a problem. After a change of mode that needs the other process, so this one closes and starts it.
+     if(centre&&down&&x.failed&&x.cleaned&&!x.releaseFailed&&switching){x.failed=false;close();}
+     else if(centre&&down&&x.failed&&x.cleaned&&!x.releaseFailed&&looks.ready){x.failed=false;worker.post(new Runnable(){public void run(){if(shooter==x)next();}});}
      return true;
    }
    if(half){
@@ -528,7 +570,7 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
      if(!trouble){c.drawText("Saving the last photos",40*k,y+10*k,p);return;}
      float at=y+10*k;
      for(String line:wrap(p,s.subtitle,getWidth()-80*k)){c.drawText(line,40*k,at,p);at+=22*k;}
-     if(!s.stuck){p.setColor(0xffffffff);c.drawText("Centre: try again     Bin: close the app",40*k,at+16*k,p);}
+     if(!s.stuck){p.setColor(0xffffffff);c.drawText(s.releaseFailed?"Bin: close the app":"Centre: try again     Bin: close the app",40*k,at+16*k,p);}
    }
  private String was="";
    private boolean shows(Shooter s){

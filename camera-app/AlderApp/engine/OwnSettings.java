@@ -94,6 +94,8 @@ final class OwnSettings {
        log.mark("OWN left behind: "+o);
        try{for(String x:o.split(";")){String[] a=x.split(",",3);back.add(a[1].equals("S")?new Object[]{a[0],String.class,a[2]}:a[1].equals("I")?new Object[]{a[0],Integer.TYPE,Integer.valueOf(a[2])}:new Object[]{a[0],Boolean.TYPE,Boolean.valueOf(a[2])});}}catch(RuntimeException e){log.mark("OWN "+Trace.why(e));}
        others();
+       // Once is enough here too, see below.
+       if(!back.isEmpty()){back.clear();note();}
     }
     if(k==null)return;log.mark("WHITE left behind: "+k);
     try{String[] a=k.split(";",-1);if(a[0].length()>0)mode=a[0];if(a[1].length()>0)iso=Integer.valueOf(a[1]);
@@ -110,11 +112,31 @@ final class OwnSettings {
     StringBuilder b=new StringBuilder();for(Object[] x:back)b.append(b.length()==0?"":";").append(x[0]).append(",").append(x[1]==String.class?"S":x[1]==Integer.TYPE?"I":"B").append(",").append(x[2]);
     if(back.isEmpty())store.edit().remove(BACK).commit();else store.edit().putString(BACK,b.toString()).commit();
  }
+ /** The camera, or a pretend one in the tests. */
+ interface Door{void set(Object[] b)throws Exception;Object get(String name)throws Exception;void told(String s);}
+ /** Puts settings back, in this order, and once more what the camera did not take. Returns what is still different then. */
+ static ArrayList<Object[]> back(List<Object[]> all,Door d){
+    ArrayList<Object[]> left=new ArrayList<Object[]>(all);
+    for(int i=0;i<2&&!left.isEmpty();i++){
+       for(Object[] b:left)try{d.set(b);}catch(Throwable e){d.told("OWN "+b[0]+" not put back to "+b[2]+" "+Trace.why(e));}
+       for(Iterator<Object[]> l=left.iterator();l.hasNext();){
+          Object[] b=l.next();
+          try{Object is=d.get((String)b[0]);d.told("OWN "+b[0]+" back to "+b[2]+", now "+is);if(b[2].equals(is))l.remove();}
+          catch(Throwable e){d.told("OWN "+b[0]+" not known "+Trace.why(e));}
+       }
+    }
+    return left;
+ }
+ /** The drive mode, the self-timer or what plain() changed is not as the user had it. */
+ boolean drive;
+ /** What does not go back stays written down for the next start. */
  private void others(){
-    for(Object[] b:back)
-       try{set((String)b[0],(Class<?>)b[1],b[2]);log.mark("OWN "+b[0]+" back to "+b[2]+", now "+get((String)b[0]));}
-       catch(Throwable e){log.mark("OWN "+b[0]+" not put back to "+b[2]+" "+Trace.why(e));}
-    back.clear();note();
+    ArrayList<Object[]> left=back(back,new Door(){
+       public void set(Object[] b)throws Exception{OwnSettings.this.set((String)b[0],(Class<?>)b[1],b[2]);}
+       public Object get(String name)throws Exception{return OwnSettings.this.get(name);}
+       public void told(String s){log.mark(s);}
+    });
+    back.clear();back.addAll(left);drive=!left.isEmpty();note();
  }
  private void colours(){
     if(mode==null&&iso==null){kept.clear();return;}boolean ok=true;

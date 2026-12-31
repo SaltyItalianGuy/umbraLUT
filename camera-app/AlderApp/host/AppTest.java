@@ -133,6 +133,7 @@ public class AppTest {
     looks(root);
     samples(root);
     BodyTest.all(root);
+    ProcessTest.run(root);
     System.out.println("PASS layout, looks, samples, photos on the card");
  }
 }

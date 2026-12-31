@@ -61,7 +61,9 @@ final class Shooter {
  boolean single(){return one;}
  boolean simulated(){return screen.simulated();}
  private String shortOf;
- private boolean pending,registered,sharing,releaseFailed;
+ private boolean pending,registered,sharing;
+ /** The camera could not be given back. Only switching it off and on helps then. */
+ volatile boolean releaseFailed;
  private int width,height;
  private static String map,body;
  /** Another way to put the look on one photo at a time. Only a test build sets it. */
@@ -115,11 +117,11 @@ final class Shooter {
  }
  void arm(SurfaceHolder holder){
     synchronized(access){
-       if(!ready||armed||stopped||done||removed)return;
+       if(!ready||armed||stopped||done||removed||screen.exiting())return;
        ready=false;
        try{
           opening=true;watch=new Watch(this);watch.start();
-          log.line("PLAN "+plan+" / "+Spare.text());if(plan.raw)rawMemory();one=screen.simple||plan.raw&&raw==null;
+          log.line("PLAN "+plan+" / "+Spare.text());if(plan.raw)rawMemory();if(leaves())return;one=screen.simple||plan.raw&&raw==null;
           android.os.Process.setThreadPriority(one?android.os.Process.THREAD_PRIORITY_DEFAULT:android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY);
           if(!one){events=new HandlerThread("AlderEvents",android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY);events.start();}
           step("CameraEx.open");
@@ -129,11 +131,16 @@ final class Shooter {
           try{opt.getMethod("setRecordingMode",Integer.TYPE).invoke(settings,0);}catch(Exception ignored){}
           opt.getMethod("setTargetMedia",String.class).invoke(settings,sd.mediaId);
           final Method openCamera=ce.getMethod("open",Integer.TYPE,opt);final Object with=settings;
-          ex=there(new java.util.concurrent.Callable<Object>(){public Object call()throws Exception{return openCamera.invoke(null,0,with);}});
+          ex=there(new Late(){
+             Object open()throws Exception{return openCamera.invoke(null,0,with);}
+             void undo(Object o){log.mark("CameraEx.open came back too late");release(o,false);}
+          });
           cam=(Camera)call(ex,"getNormalCamera");
           cam.setPreviewDisplay(holder);
           watchShutter(ce);
-          step("Own settings");own=new OwnSettings(ex,cam,log);own.simulated=simulated();own.left(screen.getSharedPreferences("alder",0));own.single();
+          if(leaves())return;
+          step("Own settings");own=new OwnSettings(ex,cam,log);own.simulated=simulated();own.left(screen.getSharedPreferences("alder",0));if(own.drive&&shortOf==null)shortOf="CHECK YOUR DRIVE MODE";own.single();
+          if(leaves())return;
           step("CameraSequence.open");
           Class<?> cs=cls(SEQ);
           final Method openSequence=cs.getMethod("open",ce);
@@ -147,6 +154,7 @@ final class Shooter {
                 return null;
              }
           });
+          if(leaves())return;
           step("Register");
           Method register=cs.getMethod("setShutterSequenceCallback",cb,cls(SEQ+"$Options"));
           try{register.invoke(sequence,callback,options(1));}
@@ -165,6 +173,7 @@ final class Shooter {
           }
           registered=true;
           lock(false);
+          if(leaves())return;
           step("Live view");
           cam.startPreview();liveAt=readyAt=now();
           counted();
@@ -180,16 +189,21 @@ final class Shooter {
        finally{opening=false;}
     }
  }
+ /** The camera or the user has closed the app while it opens. After 0.4 had opened the camera beside Sony's own software, no app got it any more. */
+ private boolean leaves(){
+    if(!screen.exiting())return false;
+    log.mark("OPENING stopped after "+stage+", the app closes");end("Closing","");return true;
+ }
  /** Memory for one RAW, before the camera opens, as in Probe 0.80. The look's own memory comes first, so the check counts it. */
  private void rawMemory(){
     if(screen.simple)return;
     step("Memory for RAW");long t=now();
-    while(!looks.loaded()&&!stopped&&!screen.unlucky()&&now()-t<8000)SystemClock.sleep(10);
+    while(!looks.loaded()&&!screen.unlucky()&&now()-t<8000)SystemClock.sleep(10);
     RawOut r=null;
     try{
        r=new RawOut(this,sd.root,screen.front());boolean ok=r.reserve();
        // Right after a change of mode the app that just closed may still be giving its memory back.
-       for(int i=0;i<4&&!ok&&!stopped;i++){SystemClock.sleep(300);log.beat();ok=r.reserve();}
+       for(int i=0;i<4&&!ok&&!screen.exiting();i++){SystemClock.sleep(300);log.beat();ok=r.reserve();}
        if(ok&&plan.lut){r.look=new RawLook(log);r.dng=screen.dng();}
        if(ok){raw=r;PackedLut.spare=Spare.LEAVE*1024;}
        else shortOf="LITTLE MEMORY: TAKE THE BATTERY OUT BRIEFLY";
@@ -221,7 +235,11 @@ final class Shooter {
     if(events==null)return c.call();
     java.util.concurrent.FutureTask<Object> f=new java.util.concurrent.FutureTask<Object>(c);new Handler(events.getLooper()).post(f);
     try{return f.get(15,java.util.concurrent.TimeUnit.SECONDS);}
-    catch(java.util.concurrent.ExecutionException e){Throwable t=e.getCause();throw t instanceof Exception?(Exception)t:e;}
+    catch(java.util.concurrent.TimeoutException e){
+       if(c instanceof Late&&!((Late)c).leave())return f.get();
+       // Another try beside this one would open the camera twice.
+       releaseFailed=true;Leftover.hold(f);throw e;
+    }catch(java.util.concurrent.ExecutionException e){Throwable t=e.getCause();throw t instanceof Exception?(Exception)t:e;}
  }
  private Object options(int saves)throws Exception{
     Class<?> type=cls(SEQ+"$Options");Object o=type.newInstance();
@@ -731,7 +749,7 @@ final class Shooter {
     synchronized(access){
        if(cleaned)return;
        armed=false;
-       screen.closing();
+       try{screen.closing();}catch(Throwable t){log.mark("CLOSING the view "+Trace.why(t));}
        closeCamera();cleaned=true;
        log.mark("Camera closed");
        screen.closed(Shooter.this);
@@ -755,21 +773,28 @@ final class Shooter {
     }
     waiting=0;working=false;
  }
+ /** A step of closing failed. The next ones still have to give the camera back. photos: threads of its own may still work on them, so this
+     process keeps its memory and does not end by itself. */
+ private void broke(String step,boolean photos,Throwable t){releaseFailed=true;if(photos)Leftover.hold(this);log.mark("CLOSING "+step+" failed "+Trace.why(t));}
  private void closeCamera(){
-    rescue();
+    try{rescue();}catch(Throwable t){waiting=0;working=false;broke("the photos",true,t);}
     // Every photo is handed to Sony and seen on the card before the camera is closed.
-    for(long end=now()+25000;!removed&&now()<end&&checkCard!=null&&look();){log.beat();SystemClock.sleep(100);}
-    if(raw!=null){raw.close();raw=null;PackedLut.spare=24000;}
-    if(pieces!=null)pieces.close();pieces=null;
+    try{for(long end=now()+25000;!removed&&now()<end&&checkCard!=null&&look();){log.beat();SystemClock.sleep(100);}}catch(Throwable t){broke("the check of the card",false,t);}
+    if(raw!=null)try{raw.close();}catch(Throwable t){broke("the RAW files",true,t);}
+    if(raw!=null)PackedLut.spare=24000;raw=null;
+    if(pieces!=null)try{pieces.close();}catch(Throwable t){broke("the image memory",true,t);}
+    pieces=null;
     h.removeCallbacks(timeout);h.removeCallbacks(cancel);cancel.run();
     if(focusing&&cam!=null)try{cam.cancelAutoFocus();focusing=false;}catch(Throwable t){log.line("AF release "+Trace.why(t));}
     if(registered)try{cls(SEQ).getMethod("setShutterSequenceCallback",cb).invoke(sequence,new Object[]{null});}catch(Throwable t){releaseFailed=true;log.line("Detach callback "+Trace.why(t));}
     registered=false;callback=null;
     if(shutterListener!=null&&ex!=null)try{cls(EX).getMethod("setShutterListener",cls(EX+"$ShutterListener")).invoke(ex,new Object[]{null});}catch(Throwable ignored){}
     shutterListener=null;
-    if(preview!=null)preview.close();preview=null;Debug.stopAllocCounting();
+    if(preview!=null)try{preview.close();}catch(Throwable t){broke("the live view",false,t);}
+    preview=null;Debug.stopAllocCounting();
     if(cam!=null)try{cam.stopPreview();}catch(Exception ignored){}
-    if(own!=null){own.restore();if(own.problem)screen.notice("CHECK YOUR WHITE BALANCE");}own=null;
+    if(own!=null)try{own.restore();if(own.problem)screen.notice("CHECK YOUR WHITE BALANCE");if(own.drive)screen.notice("CHECK YOUR DRIVE MODE");}catch(Throwable t){broke("your settings",false,t);}
+    own=null;
     if(sequence!=null){String s=new ExitLock().close(sequence);sequence=null;log.line(s);if(s.contains("failed"))releaseFailed=true;}
     if(ex!=null)try{call(ex,"release");}catch(Throwable t){releaseFailed=true;log.line("Camera release "+Trace.why(t));}
     ex=null;cam=null;if(events!=null)events.quit();events=null;

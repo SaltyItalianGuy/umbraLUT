@@ -2,4 +2,5 @@
 package cam.alder.intercept;
 public final class SimAgain extends SimMain {
  protected Class<?> twin(){return SimMain.class;}
+ protected boolean second(){return true;}
 }

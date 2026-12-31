@@ -5,13 +5,17 @@ import android.content.*;
 import android.graphics.*;
 import android.graphics.drawable.BitmapDrawable;
 import android.os.*;
+import android.util.Log;
 import android.view.View;
 import android.widget.*;
 import com.sony.scalar.hardware.CameraEx;
 import com.sony.scalar.meta.Histogram;
 
 /** Puts a test picture where the live view would be and feeds readings on request:
- * am broadcast -a alder.sim --es scene PATH --ei n 1 --ei d 250 --ei f 280 --ei auto 1600 --es mode manual-exposure --ei dial 3 --ei turn 525 --ei times 5 --ez busy true --ei ev 2 --ei bat 70 --es look NAME --ez full true */
+ * am broadcast -a alder.sim --es scene PATH --ei n 1 --ei d 250 --ei f 280 --ei auto 1600 --es mode manual-exposure --ei dial 3 --ei turn 525 --ei times 5 --ez busy true --ei ev 2 --ei bat 70 --es look NAME --ez full true
+ * For closing and for the second process, also while no camera is open:
+ * --ei way 2 changes the shooting mode (0 JPEG, 1 RAW + JPEG, 2 RAW-LUT) as closing the menu does, with --ez menu true the menu stays open instead,
+ * --ez leave true is the bin, --ez state true writes a line to logcat, tag SIM. A7PROBE/NOSETUP on the card skips the first-time setup. */
 public class SimMain extends Main {
  protected Class<?> twin(){return SimAgain.class;}
  boolean simulated(){return true;}
@@ -23,6 +27,9 @@ public class SimMain extends Main {
    CameraEx x=CameraEx.live;
    if(i.hasExtra("stall"))SystemClock.sleep(i.getIntExtra("stall",0));
    if(i.hasExtra("room"))PackedLut.roomForTest=i.getIntExtra("room",0);
+   if(i.hasExtra("way"))way(i.getIntExtra("way",0),i.getBooleanExtra("menu",false));
+   if(i.hasExtra("state"))state("STATE");
+   if(i.hasExtra("leave"))onBackPressed();
    if(i.hasExtra("scene"))show(i.getStringExtra("scene"));
    if(x!=null){
      if(i.hasExtra("n")){CameraEx.ShutterSpeedInfo s=new CameraEx.ShutterSpeedInfo();s.currentShutterSpeed_n=i.getIntExtra("n",1);s.currentShutterSpeed_d=i.getIntExtra("d",1);x.shutter.onShutterSpeedChange(s,x);}
@@ -45,6 +52,16 @@ public class SimMain extends Main {
    if(i.hasExtra("full"))hud.setFull(i.getBooleanExtra("full",false));
    log.mark("Sim done");
  }};
+ private void way(int to,boolean open){
+   if(open)menu.toggle(settings());
+   for(int k=0;k<3&&!settings().value(0).equals(About.MODES[to]);k++)settings().change(0,1);
+   if(!open)planned();
+ }
+ /** rows is 0 until the looks are read. They have to fit the mode, see Leftover.rows(). */
+ private void state(String what){
+   Shooter s=shooter;
+   Log.i("SIM",what+" pid="+android.os.Process.myPid()+" screen="+getClass().getSimpleName()+" mode="+(s==null?"none":s.plan+"")+" rows="+PackedLut.use+" armed="+(s!=null&&s.armed)+" one="+(s!=null&&s.single())+" photos="+(s==null?0:s.shots)+" waiting="+(s==null?0:s.waiting)+" processes"+Leftover.census(new java.io.File("/proc"),getPackageName()));
+ }
  private void press(int scan){long t=SystemClock.uptimeMillis();for(int a=0;a<2;a++)dispatchKeyEvent(new android.view.KeyEvent(t,t,a,0,0,0,0,scan));}
   byte[] front()throws java.io.IOException{
    java.io.File f=new java.io.File(Environment.getExternalStorageDirectory(),"A7PROBE/LOWMEM");Spare.less=0;
@@ -64,6 +81,9 @@ public class SimMain extends Main {
    Histogram g=new Histogram();g.Y=y;final CameraEx.AnalizedData d=new CameraEx.AnalizedData();d.hist=g;
    new Handler().postDelayed(new Runnable(){public void run(){CameraEx x=CameraEx.live;if(x!=null&&x.graph!=null)x.graph.onAnalizedData(d,x);}},400);
  }
- protected void onCreate(Bundle b){super.onCreate(b);registerReceiver(in,new IntentFilter("alder.sim"));}
- protected void onDestroy(){unregisterReceiver(in);super.onDestroy();}
+ protected void onCreate(Bundle b){
+   if(new java.io.File(Environment.getExternalStorageDirectory(),"A7PROBE/NOSETUP").exists())getSharedPreferences("alder",MODE_PRIVATE).edit().putBoolean("setup",true).commit();
+   super.onCreate(b);registerReceiver(in,new IntentFilter("alder.sim"));state("CREATED");
+ }
+ protected void onDestroy(){state("DESTROYED");unregisterReceiver(in);super.onDestroy();}
 }

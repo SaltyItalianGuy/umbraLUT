@@ -26,7 +26,7 @@ class PackedLut extends FastLut {
  /** The most rows to take. With RAW the pieces' 750 are enough, which leaves 9 MB more for the photo. */
  static int most=1500;
  static final int SLOTS=3;
- private static ByteBuffer work;
+ private static ByteBuffer work;private static long address;
  /** Work memory in rows. Each trip to the copy buffer costs the a7 about 11 ms, whatever its size. */
  static int use;
  static boolean seven;
@@ -52,12 +52,16 @@ class PackedLut extends FastLut {
  }
  /** The look on whole rows. The table knows its kind. */
  static boolean tint(long p,ByteBuffer x,int bytes,int row)throws Exception{int k=kind(p);return Direct.tint(p,x,bytes,LINE,row,k,Direct.fast(p,k));}
- /** Once, before the shutter: takes the work memory for the life of the app. */
+ /** Once, before the shutter: takes the work memory for the life of the process, or until release(). */
  static synchronized void ready()throws Exception{
     if(work!=null)return;
     seven=armv7();choice=seven?"ARMv7 code":"plain code";
-    for(int n:USE)if(n<=most){long w=reserve(n*LINE);if(w!=0){work=wrap(w,n*LINE);use=n;break;}}
+    for(int n:USE)if(n<=most){long w=reserve(n*LINE);if(w!=0){work=wrap(w,n*LINE);address=w;use=n;break;}}
     if(work==null)throw new java.io.IOException("No memory for photo rows");
+ }
+ /** Gives the work memory back, for an app that starts in another process. Only when the camera is closed, and not while a thread may still use it. */
+ static synchronized void release(){
+    if(work==null||Leftover.busy())return;long p=address;work=null;address=0;use=0;drop(p);
  }
  static boolean armv7(){
     try{
@@ -102,7 +106,8 @@ class PackedLut extends FastLut {
  static void end(java.util.concurrent.ExecutorService pool){
     pool.shutdown();
     // The next photo reuses this memory, so no worker may still be busy with it.
-    try{pool.awaitTermination(5,java.util.concurrent.TimeUnit.SECONDS);}catch(InterruptedException e){Thread.currentThread().interrupt();}
+    boolean idle=false;try{idle=pool.awaitTermination(5,java.util.concurrent.TimeUnit.SECONDS);}catch(InterruptedException e){Thread.currentThread().interrupt();}
+    if(!idle)Leftover.hold(pool);
  }
  /** All of the work memory. Only RAW-LUT uses it whole, where no look for finished photos runs. */
  static ByteBuffer all(){ByteBuffer b=work.duplicate();b.clear();return b;}
