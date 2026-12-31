@@ -27,10 +27,12 @@ $java+=@(Get-ChildItem app,src,"$dir/gen" -Recurse -Filter *.java -ErrorAction S
 if($Simulation){$java+=@(Get-ChildItem "$app/mock",sim -Recurse -Filter *.java | Where-Object {!($_.Name -eq 'ScalarProperties.java' -and $_.FullName -match '[\\/]mock[\\/]')} | ForEach-Object FullName)}
 & javac -encoding ASCII -source 7 -target 7 -Xlint:-options -bootclasspath $api -d "$dir/classes" @java
 Confirm-Tool
-& javac -encoding ASCII -Xlint:-options -cp "$dir/classes;$api" -d "$dir/host" @(Get-ChildItem host -Filter *.java | ForEach-Object FullName)
+# BodyTest compares with the real SonyMap, which the simulation replaces.
+$tests=@(Get-ChildItem host -Filter *.java | Where-Object {!($Simulation -and $_.Name -eq 'BodyTest.java')})
+& javac -encoding ASCII -Xlint:-options -cp "$dir/classes;$api" -d "$dir/host" @($tests | ForEach-Object FullName)
 Confirm-Tool
 # Each class in host/ with the name *Test is a test. Its argument is an empty folder.
-foreach($t in Get-ChildItem host -Filter *Test.java){
+foreach($t in $tests | Where-Object {$_.Name -like '*Test.java'}){
  $own="$dir/unit/$($t.BaseName)";New-Item -ItemType Directory -Force $own | Out-Null
  & java --add-opens java.base/java.lang=ALL-UNNAMED -cp "$dir/host;$dir/classes;$api" "cam.umbra.intercept.$($t.BaseName)" $own
  Confirm-Tool
