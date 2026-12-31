@@ -137,7 +137,7 @@ final class Shooter {
           cam.setPreviewDisplay(holder);
           watchShutter(ce);
           if(leaves())return;
-          step("Own settings");own=new OwnSettings(ex,cam,log);own.simulated=simulated();own.left(screen.getSharedPreferences("alder",0));own.single();
+          step("Own settings");own=new OwnSettings(ex,cam,log);own.simulated=simulated();own.left(screen.getSharedPreferences("alder",0));if(own.drive&&shortOf==null)shortOf="CHECK YOUR DRIVE MODE";own.single();
           if(leaves())return;
           step("CameraSequence.open");
           Class<?> cs=cls(SEQ);
@@ -791,7 +791,7 @@ final class Shooter {
     if(preview!=null)try{preview.close();}catch(Throwable t){broke("the live view",t);}
     preview=null;Debug.stopAllocCounting();
     if(cam!=null)try{cam.stopPreview();}catch(Exception ignored){}
-    if(own!=null)try{own.restore();if(own.problem)screen.notice("CHECK YOUR WHITE BALANCE");}catch(Throwable t){broke("your settings",t);}
+    if(own!=null)try{own.restore();if(own.problem)screen.notice("CHECK YOUR WHITE BALANCE");if(own.drive)screen.notice("CHECK YOUR DRIVE MODE");}catch(Throwable t){broke("your settings",t);}
     own=null;
     if(sequence!=null){String s=new ExitLock().close(sequence);sequence=null;log.line(s);if(s.contains("failed"))releaseFailed=true;}
     if(ex!=null)try{call(ex,"release");}catch(Throwable t){releaseFailed=true;log.line("Camera release "+Trace.why(t));}

@@ -9,6 +9,7 @@ public class ProcessTest {
  static void run(File root)throws Exception{
     leftover(root);
     late();
+    settings();
     System.out.println("PASS closing and the end of a process");
  }
  /** A camera that opens after the app gave up waiting. */
@@ -19,6 +20,20 @@ public class ProcessTest {
        FutureTask<Object> f=new FutureTask<Object>(l);Thread t=new Thread(f);t.start();
        if(i==0){check(l.leave(),"not there yet");Leftover.hold(f);check(Leftover.busy(),"the process ends while the camera opens");opens.countDown();t.join();check("camera".equals(undone[0])&&!Leftover.busy(),"a late camera is given back");}
        else{opens.countDown();t.join();check(!l.leave()&&undone[0]==null&&"camera".equals(f.get()),"a camera that came just in time");}
+    }
+ }
+ /** A camera that takes a setting only after some tries. */
+ private static void settings(){
+    int[] refuses={0,1,2,9};int[] left={0,0,1,1};
+    for(int i=0;i<refuses.length;i++)for(int quiet=0;quiet<2;quiet++){
+       final int[] no={refuses[i]};final boolean silent=quiet==1;final java.util.HashMap<String,Object> is=new java.util.HashMap<String,Object>();is.put("SelfTimer",0);is.put("DriveMode","single");
+       java.util.List<Object[]> all=java.util.Arrays.asList(new Object[]{"SelfTimer",Integer.TYPE,10},new Object[]{"DriveMode",String.class,"burst"});
+       java.util.ArrayList<Object[]> r=OwnSettings.back(all,new OwnSettings.Door(){
+          public void set(Object[] b)throws Exception{if(b[0].equals("DriveMode")&&no[0]-->0){if(silent)return;throw new Exception("refused");}is.put((String)b[0],b[2]);}
+          public Object get(String n){return is.get(n);}
+          public void told(String s){}
+       });
+       check(r.size()==left[i]&&(r.isEmpty()||r.get(0)[0].equals("DriveMode"))&&is.get("SelfTimer").equals(10)&&is.get("DriveMode").equals(left[i]==0?"burst":"single"),"settings put back, refused "+refuses[i]+" times");
     }
  }
  private static void leftover(File root)throws Exception{
