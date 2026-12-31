@@ -269,7 +269,7 @@ final class HostRun {
        if(full&&v.shows.contains("other rows"))broken("I6","a photo has rows with and without its look");
        else if(full){
           int got=Integer.parseInt(v.shows.substring(v.shows.indexOf('=')+1));boolean bad=fault.equals("bad look")&&s.adds==5&&got<=1;
-          if(got==0&&s.adds!=0&&!lut&&!bad&&noted("photo "+s.n+" without look, on closing")){
+          if(got==0&&s.adds!=0&&!lut&&!bad&&(noted("photo "+s.n+" without look, on closing")||end.equals("power")&&noted("Cancelled before save"))){
              // That is how it is meant when the camera is switched off. There is no time for looks.
              if(noted("RESULT Stopped"))broken("I6","after one failure the waiting photos are saved without their look");
           }else if(got==0&&s.adds!=0&&!lut&&!bad){
@@ -277,6 +277,8 @@ final class HostRun {
           }else if(got!=0&&got!=s.adds&&!bad)broken("I6",got==2*s.adds?"a photo has its look twice":"a photo has the look of another one");
        }
        if(mode.equals("JPEG")||v==null||sony||one)continue;
+       // It has a name of its own then, and the screen tells it.
+       if(raw==null&&kept>=0){boolean named=false;synchronized(main.notices){for(String x:main.notices)named|=x.startsWith("PHOTO "+s.n+" IS ");}if(named)continue;}
        boolean told=said("NO RAW FILE FOR PHOTO "+s.n);if(raw==null&&told&&!filled&&++none==2&&plan.times()==1)broken("I7","more than one photo has no RAW after one failure");
        if(raw==null){if(plan.times()==0||!told)broken("I7","a photo has no RAW "+(plan.times()==0?"without any failure":"after a failure")+", "+(told?"with":"without")+" a message");}
        else if(!lut&&adds>0)broken("I7","a normal RAW has a look");
