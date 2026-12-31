@@ -191,14 +191,14 @@ final class RawOut {
        public boolean paused(){return paused;}public void rows(int r)throws Exception{x.until(r);}public void looked(){leave(x);}};
     return x.dng?look.even(all,front.length,f,Dng.front(x.h.balance,x.h.main,x.h.exposure),PackedLut.all(),threads,turn,p):look.bake(all,front.length,f,behind,x.h.more,threads,turn,p);
  }
- /** The whole memory into a new file. more: bytes of the preview behind it. */
+ /** The whole memory into a new file. more: bytes of the preview behind it. The last try, so an error at the very end keeps the file. */
  private void put(File file,int more)throws Exception{
     int f=-1;boolean ok=false,made=false;
     try{
        synchronized(turn){f=good(begin(file.getPath()),"Not opened");}made=true;
        for(int at=0,end=front.length+A7;at<end;at+=STEP){while(paused)Thread.sleep(5);synchronized(turn){good(add(f,all,at,Math.min(STEP,end-at)),"Not written");}log.beat();}
        if(more>0)synchronized(turn){good(add(f,behind,0,more),"Not written");}
-       int g=f;f=-1;synchronized(turn){good(end(g),"Not finished");}ok=true;
+       made=false;int g=f;f=-1;synchronized(turn){good(end(g),"Not finished, stays as "+file.getName());}ok=true;
     }finally{if(f>=0)end(f);if(!ok&&made)file.delete();}
  }
  /** The number of its JPEG. */
@@ -257,7 +257,8 @@ final class RawOut {
           synchronized(turn){wait+=System.nanoTime()-w;good(add(f,all,at,Math.min(STEP,end-at)),"Not written");}
           log.beat();
        }
-       int g=f;f=-1;long w=System.nanoTime();synchronized(turn){wait+=System.nanoTime()-w;good(end(g),"Not finished");}
+       // Every byte was handed over and there is no second try, so an error here does not delete what may be the only copy.
+       made=false;int g=f;f=-1;long w=System.nanoTime();synchronized(turn){wait+=System.nanoTime()-w;good(end(g),"Not finished, stays as "+file.getName());}
        ok=true;
     }finally{if(f>=0)end(f);if(!ok&&made)file.delete();}
     synchronized(shots){x.file=file;x.written=true;}
