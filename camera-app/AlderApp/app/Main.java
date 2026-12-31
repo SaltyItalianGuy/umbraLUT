@@ -289,6 +289,8 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
    }
    private void after(final Shooter s){if(s.cleaned)over();else worker.postDelayed(new Runnable(){public void run(){after(s);}},50);}
    private void over(){
+     // The watch ends with the camera, but the card can still hang below.
+     ui.postDelayed(hangs,20000);
      try{
        try{loader.join(5000);}catch(InterruptedException ignored){}
        boolean ends=ends();log.line("PROCESS made for "+made+(ends?" ends":" stays")+" after closing");
@@ -297,7 +299,7 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
        if(ends)PackedLut.release();
      }finally{shut.countDown();}
      runOnUiThread(new Runnable(){public void run(){
-       ended=true;Shooter s=shooter;
+       ui.removeCallbacks(hangs);ended=true;Shooter s=shooter;
        if(!isFinishing()){
          // Only when all went well, and not when the camera itself closes the app.
          if(switching&&!paused&&(s==null||!s.failed)){startActivity(new Intent(Main.this,twin()));overridePendingTransition(0,0);}
@@ -310,10 +312,12 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
  /** Screens of this process that are not gone or have not finished closing, and the way of shooting its memory was taken for. A new screen
      can start before the old one is gone. On the screen's thread. */
  private static int screens;private static volatile String made;
- private boolean destroyed,ended,counted;
+ private boolean destroyed,ended,counted,hung;
+ /** Closing got stuck after the camera was given back. The spare log stays, and the next start saves it as a LOST file. */
+ private final Runnable hangs=new Runnable(){public void run(){hung=ended=true;finish();gone();}};
  /** True for the process that is only for one session, see Again. */
  protected boolean second(){return false;}
- private boolean ends(){Shooter s=shooter;return Leftover.ends(second(),switching,s!=null&&s.failed,made,plan.toString());}
+ private boolean ends(){Shooter s=shooter;return Leftover.ends(second(),switching,hung||s!=null&&s.failed,made,plan.toString());}
  /** The screen is gone, the camera given back and the log closed, in whichever order. Only then may the process end. */
  private void gone(){
    if(!destroyed||!ended||counted)return;
