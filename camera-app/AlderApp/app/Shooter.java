@@ -520,7 +520,7 @@ final class Shooter {
        again(0);return;
     }
     synchronized(access){
-       if(done||cleaned||!fired||!flying){release(raw,true);return;}
+       if(cleaned||!fired||!flying){release(raw,true);return;}
        h.removeCallbacks(timeout);shots++;watch.extra=0;log.beat();
        log.line("RAW photo "+shots+" ms="+(now()-requested));
        flyingRaw=raw;flying=false;withRaw();
@@ -734,6 +734,8 @@ final class Shooter {
  final Runnable cleanup=new Runnable(){public void run(){
     synchronized(access){
        if(cleaned)return;
+       // One at a time, the photo comes in on this thread. So the closing comes back until it is here and saved.
+       if(one&&flying&&!removed&&now()<due()){h.removeCallbacks(this);h.postDelayed(this,20);return;}
        armed=false;
        screen.closing();
        closeCamera();cleaned=true;
