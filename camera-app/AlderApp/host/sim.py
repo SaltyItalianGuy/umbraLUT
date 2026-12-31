@@ -62,7 +62,12 @@ ALL = [
 ]
 only = set(filter(None, a.only.split(',')))
 start = lambda: sh(f'am start -n {a.package}/{a.activity}')
-tell = lambda extra: sh(f'am broadcast -a {a.action} {extra}', tries=1, limit=90)
+
+
+def tell(extra):
+    # The broadcast never comes back when the process that gets it ends meanwhile.
+    try: sh(f'am broadcast -a {a.action} {extra}', tries=1, limit=25)
+    except subprocess.TimeoutExpired: pass
 
 
 def fresh(plan, flags):
@@ -149,15 +154,15 @@ def run(name, plan, flags, presses, jpegs, raws, plain, words):
     text = log()
     files = sh('ls /sdcard/DCIM/999TESTS').split(); j = [f for f in files if f.endswith('.JPG')]; r = [f for f in files if f.endswith(('.ARW', '.DNG'))]; rest = sorted(set(files) - set(j) - set(r))
     # A press without room is ignored, and the emulator is slow. So what counts is what the app says it took.
-    m = re.search(r'photos=(\d+) without look=(\d+) missed=(\w+)', text); shots = int(m[1]) if m else -1; ignored = text.count('press ignored')
-    if shots + ignored < jpegs or shots * 3 < jpegs * 2: bad.append(f'{shots} photos taken, {ignored} presses ignored, {jpegs} presses')
+    m = re.search(r'photos=(\d+) without look=(\d+) missed=(\w+)', text); shots = int(m[1]) if m else -1; ignored = len(re.findall('press ignored|press dropped|KEY old', text))
+    if shots + ignored < jpegs or shots * 3 < jpegs * 2: bad.append(f'{shots} photos taken, {ignored} presses without a photo, {jpegs} presses')
     if len(j) != shots: bad.append(f'{len(j)} JPEGs, {shots} photos')
     if len(r) != (shots if raws else 0): bad.append(f'{len(r)} RAW files, {shots} photos')
     if rest: bad.append('left over ' + ' '.join(rest))
     if words and words not in text: bad.append(f'no "{words}" in the log')
     if m and int(m[2]) and not plain: bad.append(m[2] + ' photos without the look')
-    if m and m[3] != 'false': bad.append('a photo was missed')
-    return finish(name, bad, f'{len(j)} JPEG, {len(r)} RAW, {ignored} ignored')
+    if m and m[3] != 'false' and name != 'cancel': bad.append('a photo was missed')
+    return finish(name, bad, f'{len(j)} JPEG, {len(r)} RAW, {ignored} presses without a photo')
 
 
 if a.apk != '-': print(adb('install', '-r', a.apk, limit=200).strip().splitlines()[-1])

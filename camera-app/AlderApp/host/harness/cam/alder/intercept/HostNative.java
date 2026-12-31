@@ -55,6 +55,7 @@ final class HostNative {
  private static final ThreadLocal<Integer> MASK=new ThreadLocal<Integer>(){protected Integer initialValue(){return 15;}};
  static int PackedLut_cores(int mask){if(mask!=0)MASK.set(mask);return MASK.get();}
  static int PackedLut_cpu(){return 1;}
+ static long PackedLut_names(String folder){String[] l=new File(folder).list();if(l==null)return -1;long all=1;for(String s:l){long h=1469598103934665603L;for(char c:s.toCharArray())h=(h^c)*1099511628211L;all+=h^h>>>29;}return all&Long.MAX_VALUE;}
 
  private static final class Window{Block b;int at,bytes;}
  private static final HashMap<Long,Window> windows=new HashMap<Long,Window>();private static long window=1;
