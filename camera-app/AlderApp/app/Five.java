@@ -323,12 +323,13 @@ final class Five implements Order {
     finally{hold(-1);all.remove(p);s.looks.done(p.look);s.release(p.keeper,true);p.keeper=null;}
  }
  /** Just before a save. If the last undeveloped photo is still open, a press would have to wait for the save. So the save waits:
-     for the next photo to be developed when nothing waits behind that one, which closes it, otherwise for a pause in the presses. */
+     for the next photo to be developed when nothing waits behind that one, which closes it, otherwise for a pause in the presses.
+     Between two shots the camera's thread waits for this save, so a press cannot be taken before it. */
  private void gate(Photo p)throws Exception{
     long t=Shooter.now();
     for(;;){
        synchronized(s.mouth){
-          boolean w=s.pressed!=0||last!=null&&(only==null&&all.size()==2&&!coming()&&!s.leave||s.open()&&recent());
+          boolean w=s.pressed!=0&&!ahead||last!=null&&(only==null&&all.size()==2&&!coming()&&!s.leave||s.open()&&recent());
           if(!w||Shooter.now()-t>5000||s.sideError!=null||s.done){s.blocked=last!=null;break;}
        }
        if(Shooter.now()-t>400)hush(false);
