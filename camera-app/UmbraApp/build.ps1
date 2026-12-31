@@ -1,11 +1,12 @@
 # umbraLUT. Copyright (C) 2026 SaltyItalianGuy. GPL-3.0-only, with the additional terms in NOTICE.md.
 # Builds the camera app. docs/BUILDING.md says what has to be there first.
-param([switch]$Simulation,[string]$Keystore="$HOME/.android/debug.keystore",[string]$Alias='androiddebugkey',[string]$Password='android',[string]$Sdk="$env:LOCALAPPDATA/Android/Sdk")
+# -Test makes the same app under its own name, Umbra Test, so that it can sit beside a released one.
+param([switch]$Simulation,[switch]$Test,[string]$Keystore="$HOME/.android/debug.keystore",[string]$Alias='androiddebugkey',[string]$Password='android',[string]$Sdk="$env:LOCALAPPDATA/Android/Sdk")
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
 $tool="$Sdk/build-tools/34.0.0"
 $api='../api10.jar'
-$dir="build/$(if($Simulation){'mock'}else{'release'})"
+$dir="build/$(if($Simulation){'mock'}elseif($Test){'test'}else{'release'})"
 $libs='libumbracopy.so','libstrip.so','libumbramap.so'
 # The two files for the image chip are made here, chip/README.md says how.
 New-Item -ItemType Directory -Force ../CalProbe/lib/armeabi | Out-Null
@@ -39,6 +40,7 @@ Confirm-Tool
 Confirm-Tool
 $manifest=Get-Content AndroidManifest.xml -Raw
 if($Simulation){$manifest=$manifest.Replace('package="cam.umbra.app"','package="cam.umbra.appsim"').Replace('cam.umbra.intercept.Main','cam.umbra.intercept.SimMain').Replace('cam.umbra.intercept.Again','cam.umbra.intercept.SimAgain')}
+if($Test){$manifest=$manifest.Replace('package="cam.umbra.app"','package="cam.umbra.test"').Replace('android:label="@string/app_name"','android:label="Umbra Test"')}
 $manifest|Set-Content -Encoding ascii "$dir/AndroidManifest.xml"
 New-Item -ItemType Directory -Force "$dir/assets"|Out-Null;Copy-Item sample/SAMPLE.YUV,raw/FRONT.BIN "$dir/assets/"
 & "$tool/aapt.exe" package -f -0 ALT -S res -A "$dir/assets" -M "$dir/AndroidManifest.xml" -I $api -F "$dir/raw.apk"

@@ -15,7 +15,7 @@ import cam.umbra.view.*;
 /** The screen: live view, camera view and lists. Starts itself anew when RAW is switched. */
 public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.App {
  /** The app's name. Also in AndroidManifest.xml. */
- static final String NAME="umbraLUT",VERSION="0.19.1";
+ static final String NAME="umbraLUT",VERSION="0.20.0";
  /** The readings, in a window with a thread of its own (Probe 0.72). first: the same with the values of last time, until that window is there. */
  protected HudView hud;private HudView first;
  private HandlerThread painter;private FrameLayout root;private volatile boolean placed,windowed;
