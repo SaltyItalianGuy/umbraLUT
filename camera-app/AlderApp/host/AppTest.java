@@ -54,6 +54,16 @@ public class AppTest {
     check(m.get("PLAIN.ALT").noRaw.contains("NO RAW TABLES")&&m.get("LATER.ALT").noRaw.contains("OLDER VERSION"),"RAW tables that do not fit");
     check(g.live(null)!=null&&m.get("PLAIN.ALT").live(null)==null,"look for the live view");
  }
+ /** A list cut short by full memory is made anew the next time, not taken for the finished one. */
+ static void photos(File root)throws Exception{
+    final Photos p=new Photos(root);check(p.refresh()&&p.all().size()==3&&!p.refresh(),"photos "+p.all());
+    File dir=new File(root,"DCIM/101TESTS");Files.copy(new File(dir,"_DSC0003.JPG").toPath(),new File(dir,"_DSC0004.JPG").toPath());
+    java.lang.reflect.Field f=Photos.class.getDeclaredField("names");f.setAccessible(true);
+    @SuppressWarnings("unchecked") java.util.Map<String,String[]> names=(java.util.Map<String,String[]>)f.get(p);
+    f.set(p,new java.util.HashMap<String,String[]>(names){int n;public String[] get(Object k){if(++n==2)throw new OutOfMemoryError();return super.get(k);}});
+    boolean full=false;try{p.refresh();}catch(OutOfMemoryError e){full=true;}check(full&&p.all().size()==3,"list cut short");
+    check(p.refresh()&&p.all().size()==4&&p.all().get(0).equals("101TESTS/_DSC0004.JPG")&&!p.refresh(),"list after full memory "+p.all());
+ }
  public static void main(String[] a)throws Exception{
     String on="/android/system/etc/memmap/libILDCSC_MUSASHI8Gb24m_PictureEffectPlus_00_02.so",dl=new File("../CalProbe/lib/armeabi").getAbsolutePath();
     check(Modes.layout(on,dl).endsWith(Modes.LAYOUT),"layout");
@@ -83,6 +93,7 @@ public class AppTest {
     check(!Viewer.rests(false,false,0)&&Viewer.rests(false,false,1),"first list only while no photo waits");
     check(Viewer.rests(false,true,0)&&Viewer.rests(false,true,3),"closed viewer stays off the card");
     check(!Viewer.rests(true,true,3)&&!Viewer.rests(true,false,0),"open viewer goes on during saves");
+    photos(root);
     looks(root);
     samples(root);
     System.out.println("PASS layout, looks, samples, photos on the card");
