@@ -242,7 +242,8 @@ final class Five implements Order {
           for(Photo o:all)if(o!=p&&(o.at==0||o.at==1)){pieces.shift(o.at,Pieces.UPPER);o.at=Pieces.UPPER;if(raw!=null)raw.at(o.n,o.at);}
           pieces.dropRoom();
        }
-       boolean end=p==all.get(all.size()-1);
+       // Not by its place in the list: a save that ends right now takes its photo out of there.
+       boolean end=p.n==s.shots;
        image=both(last,keep,end);if(keep>=0)raw.only(p.n,keep);current=p;own=end;only=null;
        // Nothing else waits. Sony's place can go back now, so the next press has nothing to do first.
        if(end){last=null;inside=null;reopen();}
@@ -319,16 +320,16 @@ final class Five implements Order {
  private void write(Photo p,Object o,String when)throws Exception{
     s.stage="Photo "+p.n+" saving";
     try{s.hand(o,"photo "+p.n+(p.gold?" with "+p.look.name:" without look")+(pieces.busy()?" during a look":"")+when,false,p.n);}
-    finally{hold(-1);all.remove(p);s.looks.done(p.look);}
-    s.release(p.keeper,true);p.keeper=null;
+    finally{hold(-1);all.remove(p);s.looks.done(p.look);s.release(p.keeper,true);p.keeper=null;}
  }
  /** Just before a save. If the last undeveloped photo is still open, a press would have to wait for the save. So the save waits:
-     for the next photo to be developed when nothing waits behind that one, which closes it, otherwise for a pause in the presses. */
+     for the next photo to be developed when nothing waits behind that one, which closes it, otherwise for a pause in the presses.
+     Between two shots the camera's thread waits for this save, so a press cannot be taken before it. */
  private void gate(Photo p)throws Exception{
     long t=Shooter.now();
     for(;;){
        synchronized(s.mouth){
-          boolean w=s.pressed!=0||last!=null&&(only==null&&all.size()==2&&!coming()&&!s.leave||s.open()&&recent());
+          boolean w=s.pressed!=0&&!ahead||last!=null&&(only==null&&all.size()==2&&!coming()&&!s.leave||s.open()&&recent());
           if(!w||Shooter.now()-t>5000||s.sideError!=null||s.done){s.blocked=last!=null;break;}
        }
        if(Shooter.now()-t>400)hush(false);
@@ -360,10 +361,13 @@ final class Five implements Order {
     if(outgoing!=null){Object x=outgoing;outgoing=null;keep(out,x,outOwn);}
     if(image!=null){Object x=image;image=null;keep(current,x,own);}
     drop(extra);extra=null;
+    // A photo saved while an earlier one still has a save to come froze the camera. So after the first one left out, all are.
+    boolean gap=false;
     for(Photo p:all){
        Object o=p.keeper;p.keeper=null;
        if(!s.removed&&o==null&&last!=null&&p==all.get(all.size()-1))try{o=make(last,true);last=null;hold(-1);}catch(Throwable t){s.log.mark("RESCUE "+Trace.why(t));}
-       if(s.removed||o==null){s.release(o,true);if(!s.removed)s.log.mark("RESCUE nothing left of photo "+p.n);}
+       if(o!=null&&!s.removed&&!gap)try{pieces.area();}catch(Exception e){gap=true;}
+       if(s.removed||o==null||gap){s.release(o,true);if(raw!=null)raw.jpeg(p.n,null);if(!s.removed){s.log.mark("RESCUE "+(o==null?"nothing left of photo ":"no save possible for photo ")+p.n);s.screen.notice("PHOTO "+p.n+" COULD NOT BE SAVED");}gap=true;}
        else{
           boolean small=true;try{small=(Integer)Shooter.call(o,"getWidth")<=624;}catch(Exception ignored){}
           if(small)s.screen.notice("PHOTO "+p.n+" ONLY SAVED SMALL");
@@ -399,7 +403,7 @@ final class Five implements Order {
           if(Shooter.now()>until){s.log.mark("COMPLETE no more time");return;}
           Object o=whole(p);if(o==null){s.log.mark("COMPLETE nothing in full of photo "+p.n);return;}
           tidy();
-          try{pieces.area();}catch(Exception e){drop(o);throw e;}
+          try{pieces.area();}catch(Exception e){if(p.keeper==null)p.keeper=o;else drop(o);throw e;}
           write(p,o,", on closing");s.log.beat();
        }
     }catch(Throwable t){s.log.mark("COMPLETE stopped "+Trace.why(t));}

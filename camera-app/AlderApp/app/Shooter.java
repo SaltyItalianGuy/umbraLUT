@@ -394,7 +394,7 @@ final class Shooter {
           if(o)log.line("OPEN"+(shutAt==0?"":" again, closed for ms="+(t-shutAt))+" waiting="+waiting);else shutAt=t;
        }
     }
-    screen.sign();screen.awake(armed&&!done&&!quiet());
+    screen.sign();screen.awake((armed||done)&&!cleaned&&!quiet());
  }
  /** The shutter button, on the screen's thread. t: when it was pressed. A press without room is dropped, not taken later. */
  void ask(long t){
@@ -540,7 +540,7 @@ final class Shooter {
        again(0);return;
     }
     synchronized(access){
-       if(done||cleaned||!fired||!flying){release(raw,true);return;}
+       if(cleaned||!fired||!flying){release(raw,true);return;}
        h.removeCallbacks(timeout);shots++;watch.extra=0;log.beat();
        log.line("RAW photo "+shots+" ms="+(now()-requested));
        flyingRaw=raw;flying=false;withRaw();
@@ -606,11 +606,12 @@ final class Shooter {
     log.mark("BEGIN storeImage "+what);
     Save s=new Save();s.at=now();s.raw=both;s.n=n;s.what=what;s.w=(Integer)call(image,"getWidth");s.h=(Integer)call(image,"getHeight");
     Method store=cls(SEQ).getMethod("storeImage",cls(IMAGE),Boolean.TYPE);
-    RawOut r=raw;
+    RawOut r=raw;boolean ok=false;
     try{
        if(r==null){savingAt=now();store.invoke(sequence,image,true);}
        else{r.pause(true);synchronized(r.turn){savingAt=now();store.invoke(sequence,image,true);}}
-    }finally{savingAt=0;if(r!=null)r.pause(false);release(image,true);}
+       ok=true;
+    }finally{savingAt=0;if(r!=null){r.pause(false);if(!ok&&n>0)r.jpeg(n,null);}release(image,true);}
     log.mark("END storeImage "+what+" ms="+(now()-s.at));
     synchronized(saves){saves.add(s);}
     room();
@@ -628,7 +629,12 @@ final class Shooter {
        if(removed)throw new java.io.IOException("Card removed");
        Object mine=image;image=null;hand(mine,"photo "+shots+(gold?" with "+l.name:" without look")+(plan.raw?" + RAW":""),plan.raw);
        ok=true;
-    }catch(Throwable t){error(t);}
+    }catch(Throwable t){
+       // Still here: its one save was not asked for yet, because image is empty from before that call on. After one that failed there is no
+       // second one, it could be one too many.
+       if(image!=null&&!removed)try{Object mine=image;image=null;hand(mine,"photo "+shots+" as it is after an error",plan.raw);}catch(Throwable e){log.mark("Last photo "+Trace.why(e));}
+       error(t);
+    }
     finally{release(image,true);release(raw,true);flyingRaw=null;looks.done(l);}
     if(ok)h.post(new Runnable(){public void run(){afterRaw();}});
  }
@@ -656,7 +662,7 @@ final class Shooter {
     // Only for the one photo: with an older JPEG still open, the RAW found would be the older one.
     boolean alone;synchronized(saves){alone=saves.size()==1;}
     if(!go&&plan.raw&&alone)try{String s;synchronized(checkCard){s=checkCard.rawDone();}if(s!=null){go=true;log.line("RAW file complete first, "+s+" ms="+(now()-requested));}}catch(Exception e){log.line("RAW file "+Trace.why(e));}
-    if(!go){h.postDelayed(this,40);return;}
+    if(!go){log.beat();h.postDelayed(this,40);return;}
     saving=false;readyAt=now();log.mark("FREE ready again ms="+(readyAt-requested)+(plan.raw?" with RAW":" one at a time"));screen.settle();kept=false;tally();tell();again(0);
  }};
  private boolean grade(Object image,int n,Looks.Look l){
@@ -706,7 +712,7 @@ final class Shooter {
  private void confirmed(Save s,boolean ok){
     RawOut r=raw;if(r!=null&&s.n>0)r.jpeg(s.n,ok?new File(checkCard.dcim,s.key):null);
     synchronized(saves){saves.remove(s);}
-    if(!ok){lost++;trouble=true;log.mark("NOT CONFIRMED "+s.what+" / "+checkCard.last+" "+checkCard.reason);screen.notice("NOT FOUND ON CARD: "+s.what.toUpperCase(java.util.Locale.US));}
+    if(!ok){lost++;trouble=true;log.mark("NOT CONFIRMED "+s.what+" / "+checkCard.last+" "+checkCard.reason);screen.notice("NOT FOUND ON CARD: "+s.what.toUpperCase(java.util.Locale.US));checkCard.skip();}
     tell();
  }
 
@@ -748,6 +754,8 @@ final class Shooter {
  final Runnable cleanup=new Runnable(){public void run(){
     synchronized(access){
        if(cleaned)return;
+       // One at a time, the photo comes in on this thread. So the closing comes back until it is here and saved.
+       if(one&&flying&&!removed&&now()<due()){h.removeCallbacks(this);h.postDelayed(this,20);return;}
        armed=false;
        try{screen.closing();}catch(Throwable t){log.mark("CLOSING the view "+Trace.why(t));}
        closeCamera();cleaned=true;
@@ -755,13 +763,15 @@ final class Shooter {
        screen.closed(Shooter.this);
     }
  }};
+ /** Until when a photo that was asked for can still come, its exposure included. 0: the camera refused it. */
+ private long due(){return status>0?0:requested+3000+watch.extra;}
  /** Everything still held when the camera has to close early. Nothing Sony was promised is left out if it can be saved. */
  private void rescue(){
     h.removeCallbacks(pump);h.removeCallbacks(rawSaved);
     // A photo that was just asked for still comes, and its save is promised. This was missing until 0.10.
     synchronized(gate){
-       long t=now(),end=t+3000+Math.max(0,screen.exposure());
-       while(!one&&flying&&!removed&&now()<end)try{gate.wait(100);}catch(InterruptedException e){break;}
+       long t=now();
+       while(!one&&flying&&!removed&&now()<Math.max(t+3000,due()))try{gate.wait(100);}catch(InterruptedException e){break;}
        if(flying)log.mark("RESCUE photo "+(shots+1)+" did not come");else if(landed)log.mark("RESCUE waited for photo "+shots+" ms="+(now()-t));
        over=true;
     }

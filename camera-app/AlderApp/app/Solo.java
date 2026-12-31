@@ -68,6 +68,8 @@ final class Solo implements Order {
     final int n=this.n;
     saver=new Thread("AlderSmall"){public void run(){
        try{
+          // The RAW files failed after this photo was asked for. Then the full picture is all there will be of it.
+          if(raw.dead()){keeper=image;image=null;s.noRaw(n);save(n,"");return;}
           // With an area free, the tiny picture could end up there and leave no room for the save.
           int free=2-pieces.areas();
           try{if(free>0)pieces.occupy(free);keeper=s.scale(image,624,416);}
@@ -115,7 +117,7 @@ final class Solo implements Order {
     s.release(last,true);last=null;
     if(keeper==null){keeper=image;image=null;}
     s.release(image,true);image=null;
-    if(keeper!=null){if(s.removed){s.release(keeper,true);keeper=null;}else try{save(n,", on closing");}catch(Throwable t){s.log.mark("RESCUE "+Trace.why(t));}}
+    if(keeper!=null){if(s.removed){s.release(keeper,true);keeper=null;}else try{save(n,", on closing");}catch(Throwable t){raw.jpeg(n,null);s.log.mark("RESCUE "+Trace.why(t));}}
     // The photos are nowhere else, so they get their time, also when the camera itself closes the app.
     raw.stop(s.stopped?15000:60000);
  }

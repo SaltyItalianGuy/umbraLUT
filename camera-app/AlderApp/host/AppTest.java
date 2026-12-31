@@ -125,6 +125,18 @@ public class AppTest {
     check("_DSC0002.ARW 4 bytes".equals(c.raw("101TESTS/_DSC0002.JPG")),"raw");
     check(c.verify(16,16)==null&&"101TESTS/_DSC0003.JPG".equals(c.verify(16,16)),"second");
     c.advance("101TESTS/_DSC0003.JPG");check(c.verify(16,16)==null&&c.raw("101TESTS/_DSC0003.JPG")==null,"nothing left");
+    // A damaged photo does not stand in the way of the next one.
+    Files.write(new File(dir,"_DSC0004.JPG").toPath(),Arrays.copyOf(jpg,15));Files.write(new File(dir,"_DSC0005.JPG").toPath(),jpg);
+    check(c.verify(16,16)==null&&c.verify(16,16)==null&&c.last.endsWith("_DSC0004.JPG"),"damaged photo "+c.last);c.skip();
+    check(c.verify(16,16)==null&&"101TESTS/_DSC0005.JPG".equals(c.verify(16,16)),"photo after a damaged one "+c.last+" "+c.reason);c.advance("101TESTS/_DSC0005.JPG");
+    c.skip();check(c.verify(16,16)==null&&c.last.equals(""),"nothing to skip");
+    // The next number is found without the list. After 9999 and in a new folder the list finds it.
+    Files.write(new File(dir,"_DSC0001A.JPG").toPath(),jpg);Files.write(new File(dir,"_DSC0006.JPG").toPath(),jpg);
+    check(c.scan(false).getName().equals("_DSC0006.JPG"),"next number");c.advance("101TESTS/_DSC0006.JPG");
+    check(c.scan(false).getName().equals("_DSC0001A.JPG"),"list without the next number");c.advance("101TESTS/_DSC0001A.JPG");
+    Files.write(new File(dir,"_DSC9999.JPG").toPath(),jpg);check(c.scan(false).getName().equals("_DSC9999.JPG"),"a jump in the count");c.advance("101TESTS/_DSC9999.JPG");
+    File more=new File(root,"DCIM/102TESTS");more.mkdir();Files.write(new File(more,"_DSC0001.JPG").toPath(),jpg);
+    check(c.scan(false).getPath().endsWith("102TESTS"+File.separator+"_DSC0001.JPG"),"new folder");c.advance("102TESTS/_DSC0001.JPG");check(c.scan(false)==null,"no new photo");
     Shooter.Plan one=new Shooter.Plan(),two=one.copy();two.lut=true;check(one.same(two),"RAW-LUT counts only with RAW");
     one.raw=two.raw=true;check(!one.same(two)&&About.of(one)==About.BOTH&&About.of(two)==About.LUT,"plan with RAW");
     fronts(root);folder(root);
