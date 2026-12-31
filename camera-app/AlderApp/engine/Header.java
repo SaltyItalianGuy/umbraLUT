@@ -20,6 +20,8 @@ final class Header {
  final TreeMap<Integer,Object[]> main=new TreeMap<Integer,Object[]>(),exposure=new TreeMap<Integer,Object[]>();
  private static void take(TreeMap<Integer,Object[]> to,byte[] b,TreeMap<Integer,Tag> from,int... keys){for(int k:keys){Tag t=from.get(k);if(t!=null&&t.size<256&&t.at+t.size<=b.length)to.put(k,new Object[]{t.type,t.count,Arrays.copyOfRange(b,t.at,t.at+t.size)});}}
  private static final int[] CIPHERED={0x2010,0x9050,0x9400,0x9401,0x9404,0x9405,0x9406,0x9407,0x9408,0x9409,0x940e,0x940f};
+ /** Sizes of the picture. They are those of the small JPEG in RAW-LUT, and the pattern has the RAW's own already. */
+ private static boolean size(int k){return k==0xa002||k==0xa003||k==0xb02b;}
  private static final int[] PLAIN=new int[256];
  static{for(int i=0;i<256;i++)PLAIN[i]=i;for(int i=0;i<249;i++)PLAIN[i*i*i%249]=i;}
  private static final class Tag{int type,count,at,size;}
@@ -37,15 +39,16 @@ final class Header {
        TreeMap<Integer,Tag> am=maker(a,need(ae,0x927c),0),bm=maker(b,need(be,0x927c),t);
        int copied=0;take(h.main,b,b0,0x10f,0x110,0x112,0x132);take(h.exposure,b,be,0x829a,0x829d,0x8822,0x8827,0x9000,0x9003,0x9204,0x9207,0x920a,0xa405,0xa434);
        for(int k:new int[]{0x112,0x132})copied+=same(a,a0.get(k),b,b0.get(k),0);
-       for(Map.Entry<Integer,Tag> e:be.entrySet()){int k=e.getKey();if(k!=0x927c&&k!=0xa005&&k!=0x9102)copied+=same(a,ae.get(k),b,e.getValue(),0);}
+       for(Map.Entry<Integer,Tag> e:be.entrySet()){int k=e.getKey();if(k!=0x927c&&k!=0xa005&&k!=0x9102&&!size(k))copied+=same(a,ae.get(k),b,e.getValue(),0);}
        // Every save of one session enciphers these notes once more. A reader expects them enciphered once.
+      // Eight times is the same as not at all, so the 8th, 16th and 24th save look like plain notes.
        Tag w=need(bm,0x9408);byte[] x=null;
-       for(int n=0;n<16;n++){x=peel(b,w,n);if(le2(x,0x2b8)==1024){h.layers=n;break;}x=null;}
-       if(x==null||h.layers==0)throw new IOException("Unknown white balance note");
+       for(int n=1;n<=8;n++){x=peel(b,w,n);if(le2(x,0x2b8)==1024){h.layers=n;break;}x=null;}
+       if(x==null)throw new IOException("Unknown white balance note");
        h.balance=new int[]{le2(x,0x2b6),1024,le2(x,0x2ba)};
        for(int v:h.balance)if(v<256||v>8192)throw new IOException("White balance "+Arrays.toString(h.balance));
        for(Map.Entry<Integer,Tag> e:bm.entrySet()){
-          int k=e.getKey();if(k==0x2001)continue;
+          int k=e.getKey();if(k==0x2001||size(k))continue;
           copied+=same(a,am.get(k),b,e.getValue(),Arrays.binarySearch(CIPHERED,k)>=0?h.layers-1:0);
        }
        h.white(a0);
