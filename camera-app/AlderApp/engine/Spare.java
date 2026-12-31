@@ -29,13 +29,14 @@ final class Spare {
     log.mark("SPARE needs MB="+need+" may take MB="+has+" / "+text());
     if(has<need)return 0;
     long p=PackedLut.room(bytes),t=Shooter.now(),worst=0;if(p==0)return 0;
-    ByteBuffer b=PackedLut.wrap(p,bytes);
-    for(int at=0;at<bytes;at+=MB){
+    ByteBuffer b=PackedLut.wrap(p,bytes);boolean ok=false;
+    try{for(int at=0;at<bytes;at+=MB){
        long s=Shooter.now();for(int i=at;i<Math.min(bytes,at+MB);i+=4096)b.put(i,(byte)0);
        s=Shooter.now()-s;worst=Math.max(worst,s);log.beat();
-       if(s>SLOW||room()<0){log.mark("SPARE given back after MB="+(at/MB+1)+" step ms="+s+" / "+text());PackedLut.drop(p);return 0;}
+       if(s>SLOW||room()<0){log.mark("SPARE given back after MB="+(at/MB+1)+" step ms="+s+" / "+text());return 0;}
        android.os.SystemClock.sleep(4);
     }
-    log.mark("SPARE taken in ms="+(Shooter.now()-t)+" longest step ms="+worst+" / "+text());return p;
+    ok=true;log.mark("SPARE taken in ms="+(Shooter.now()-t)+" longest step ms="+worst+" / "+text());return p;
+    }finally{if(!ok)PackedLut.drop(p);}
  }
 }
