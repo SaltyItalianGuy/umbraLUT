@@ -7,7 +7,7 @@
 #include "../../CalProbe/rawlook.h"
 #include "../../CalProbe/rawnoise.h"
 #include "bench.h"
-#define CALL(type,name) JNIEXPORT type JNICALL Java_cam_umbra_probe_Bench_##name
+#define CALL(type,name) JNIEXPORT type JNICALL Java_cam_alder_intercept_Bench_##name
 // The same numbers as in Bench.java.
 enum {ADDRESS=-1,SIZE=-2,CHOICE=-3,UNCHECKED=-4,DIFFERENT=-5,PROCESSOR=-6,OVERLAP=-7};
 #define AT(p) ((uint8_t*)(intptr_t)(p))

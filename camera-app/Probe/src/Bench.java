@@ -1,5 +1,5 @@
 // umbraLUT. Copyright (C) 2026 SaltyItalianGuy. GPL-3.0-only, with the additional terms in NOTICE.md.
-package cam.umbra.probe;
+package cam.alder.intercept;
 import java.io.*;
 
 /** Benchmarks of the fast loops (native/bench.c), without a photo and without the shutter. N1 to N9 and D1 to D5 are the names of the tests.
