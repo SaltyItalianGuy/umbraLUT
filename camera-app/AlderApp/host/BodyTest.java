@@ -91,7 +91,10 @@ class BodyTest {
     final AtomicInteger busy=new AtomicInteger();boolean threw=false;Thread.currentThread().interrupt();
     try{Whole.share(200,3,new Whole.Work(){void rows(int y,int n)throws Exception{busy.incrementAndGet();try{Thread.sleep(20);if(y==32)throw new IOException("made");}finally{busy.decrementAndGet();}}});}
     catch(IOException e){threw=e.getMessage().contains("made");}
-    check(Thread.interrupted()&&threw&&busy.get()==0,"error and interruption "+busy);
+    check(Thread.interrupted()&&threw&&busy.get()==0,"error in a thread "+busy);
+    final AtomicInteger sum=new AtomicInteger();Thread.currentThread().interrupt();
+    Whole.share(200,1,new Whole.Work(){void rows(int y,int n)throws Exception{Thread.sleep(10);sum.addAndGet(n);}});
+    check(Thread.interrupted()&&sum.get()==200,"interrupted after "+sum+" rows");
  }
  static void all(File root)throws Exception{frames();bodies();maps(root);rows();System.out.println("PASS size and place of a photo, other bodies, their maps, rows of a whole photo");}
 }
