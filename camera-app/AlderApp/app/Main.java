@@ -49,8 +49,7 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
    getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
    store=getSharedPreferences("alder",MODE_PRIVATE);
    plan.raw=store.getBoolean("raw",false);plan.lut=store.getBoolean("rawlut",false);dng=store.getBoolean("dng",false);preview=store.getBoolean("preview",true);rawWhite=store.getString("rawwhite","");
-   // A DNG needs a little more memory than a look on JPEGs.
-   if(plan.raw)PackedLut.most=plan.lut?850:750;
+   screens++;if(plan.raw||made!=null)PackedLut.most=Leftover.rows(plan.raw,plan.lut);if(made==null)made=plan.toString();
    setup=new Setup(this,answers);
    log=new Trace();born();looks=new Looks(store,log);
    samples=new Samples(getAssets(),log,new Samples.App(){
@@ -135,7 +134,7 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
    if(exiting)return;
    if(!looks.ready){lost=true;Shooter s=shooter;if(s!=null)s.unusable();return;}
    changed();Shooter x=shooter;if(x!=null)x.nudge();
-   told();
+   told();log.line("PROCESSES"+Leftover.census(new File("/proc"),getPackageName()));
    if(!setup.open()){
      if(looks.all.isEmpty())notice("NO LOOKS ON THE CARD. CONNECT THE CAMERA TO UMBRA STUDIO.");
      else if(!looks.broken.isEmpty())notice(looks.broken.size()==1?looks.broken.get(0)[0]+" CANNOT BE USED, SEE LOOKS":looks.broken.size()+" LOOKS CANNOT BE USED, SEE LOOKS");
@@ -283,18 +282,42 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
    }
    private void after(final Shooter s){if(s.cleaned)over();else worker.postDelayed(new Runnable(){public void run(){after(s);}},50);}
    private void over(){
-     shut.countDown();
-     try{loader.join(5000);}catch(InterruptedException ignored){}
-     stuck.end();looks.close();log.close(getFilesDir());
+     try{
+       try{loader.join(5000);}catch(InterruptedException ignored){}
+       boolean ends=ends();log.line("PROCESS made for "+made+(ends?" ends":" stays")+" after closing");
+       stuck.end();looks.close();log.close(getFilesDir());
+       // Before the other process starts, which needs it for its own photos.
+       if(ends)PackedLut.release();
+     }finally{shut.countDown();}
      runOnUiThread(new Runnable(){public void run(){
-       if(isFinishing())return;
-       // Only when all went well, and not when the camera itself closes the app.
-       if(switching&&!paused){startActivity(new Intent(Main.this,twin()));overridePendingTransition(0,0);}
-       finish();
+       ended=true;Shooter s=shooter;
+       if(!isFinishing()){
+         // Only when all went well, and not when the camera itself closes the app.
+         if(switching&&!paused&&(s==null||!s.failed)){startActivity(new Intent(Main.this,twin()));overridePendingTransition(0,0);}
+         finish();
+       }
+       gone();
      }});thread.quit();
    }});
  }
- /** Counted down once the camera and its memory are given back. */
+ /** Screens of this process that are not gone or have not finished closing, and the way of shooting its memory was taken for. A new screen
+     can start before the old one is gone. On the screen's thread. */
+ private static int screens;private static volatile String made;
+ private boolean destroyed,ended,counted;
+ /** True for the process that is only for one session, see Again. */
+ protected boolean second(){return false;}
+ private boolean ends(){Shooter s=shooter;return Leftover.ends(second(),switching,s!=null&&s.failed,made,plan.toString());}
+ /** The screen is gone, the camera given back and the log closed, in whichever order. Only then may the process end. */
+ private void gone(){
+   if(!destroyed||!ended||counted)return;
+   counted=true;screens--;ui.post(last);
+ }
+ private final Runnable last=new Runnable(){public void run(){
+   int v=Leftover.verdict(screens,ends(),Leftover.busy());
+   if(v==Leftover.WAIT)ui.postDelayed(this,1000);
+   else if(v==Leftover.END){android.util.Log.i("ALDER","process ends");android.os.Process.killProcess(android.os.Process.myPid());}
+ }};
+ /** Counted down once the camera and its memory are given back and the log is closed. */
  private final java.util.concurrent.CountDownLatch shut=new java.util.concurrent.CountDownLatch(1);
  /** The camera takes over, for example when it is switched off. In 0.4 Sony's own software started while the memory was
      still being given back, and afterwards no app got it any more. So this waits, and Android starts the next app later. */
@@ -311,10 +334,7 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
    unplace();
    super.onPause();
  }
- protected void onDestroy(){if(registered)unregisterReceiver(removal);super.onDestroy();
-   // Nothing of this process may be left when the setting is changed back.
-   if(switching)android.os.Process.killProcess(android.os.Process.myPid());
- }
+ protected void onDestroy(){if(registered)unregisterReceiver(removal);super.onDestroy();destroyed=true;gone();}
  public void onBackPressed(){leave();}
  private void leave(){
    Shooter s=shooter;quit=true;
