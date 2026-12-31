@@ -164,7 +164,9 @@ final class RawOut {
        if(s.simulated()&&new File(dir,"NOLOOK2").delete())throw new IOException("A failure made for the simulation");
        if(x.use==null)throw new IOException("No look");if(x.white==null)throw new IOException("No table for this white balance");
        if(h.more>0){if(behind==null||behind.capacity()<h.more)behind=ByteBuffer.allocateDirect(Math.max(h.more,600000));behind.clear();behind.put(h.tail,0,h.more);}
-       if(Math.abs(h.balance[0]-x.white.red)>12||Math.abs(h.balance[2]-x.white.blue)>12){log.mark("RAW "+x.n+" WHITE BALANCE "+h.balance[0]+" "+h.balance[2]+" but the table "+x.white+" is for "+x.white.red+" "+x.white.blue);s.screen.notice("PHOTO "+x.n+": ANOTHER WHITE BALANCE THAN ITS LOOK");}
+       int red=Math.abs(h.balance[0]-x.white.red),blue=Math.abs(h.balance[2]-x.white.blue);if(red>12||blue>12){log.mark("RAW "+x.n+" WHITE BALANCE "+h.balance[0]+" "+h.balance[2]+" but the table "+x.white+" is for "+x.white.red+" "+x.white.blue);
+          // More than 5 % is another setting. Less may only be another a7, estimated.
+          if(red*20>x.white.red||blue*20>x.white.blue)s.screen.notice("PHOTO "+x.n+": ANOTHER WHITE BALANCE THAN ITS LOOK");}
        // The third core is the one that hears the button.
        int threads=s.calm()?3:2;long m=look.load(x.use.file,x.white);File f;synchronized(turn){f=temp(x);}
        long l=bake(x,f,threads);
