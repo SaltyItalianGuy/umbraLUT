@@ -7,8 +7,9 @@ final class Modes {
  static final String LAYOUT="libumbramap.so",LAYOUT_SHA="45688bddfb266dd327a9e8c5302f141420735a75b048922e3f68a9a72b0f69d3";
  private static String checked;
  /** The path for Sony's software, or an exception when the file or the camera is not the expected one. */
- static synchronized String layout(String onBoard,String dir)throws Exception{
-    if(onBoard==null||!onBoard.contains("/libILDCSC_MUSASHI8Gb24m_"))throw new java.io.IOException("The layout is not for this camera");
+ static synchronized String layout(String model,String onBoard,String dir)throws Exception{
+    // The a6300 and the a6500 have a map with the same beginning.
+    if(!"ILCE-7".equals(model)||onBoard==null||!onBoard.contains("/libILDCSC_MUSASHI8Gb24m_"))throw new java.io.IOException("The layout is not for this camera");
     java.io.File f=new java.io.File(dir,LAYOUT);
     String path="/android"+f.getPath();
     if(path.equals(checked))return path;

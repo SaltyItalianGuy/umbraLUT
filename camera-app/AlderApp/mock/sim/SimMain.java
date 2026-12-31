@@ -16,6 +16,8 @@ public class SimMain extends Main {
  protected Class<?> twin(){return SimAgain.class;}
  boolean simulated(){return true;}
  {CardCheck.FULL=1;}
+ /** A7PROBE/WHOLE: one photo at a time through Whole, with the size in A7PROBE/FRAME. */
+ {if(new java.io.File(Environment.getExternalStorageDirectory(),"A7PROBE/WHOLE").exists()){Shooter.whole=true;simple=true;}}
  private ImageView scene;
  private final BroadcastReceiver in=new BroadcastReceiver(){public void onReceive(Context c,Intent i){
    CameraEx x=CameraEx.live;

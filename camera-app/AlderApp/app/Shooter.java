@@ -63,7 +63,9 @@ final class Shooter {
  private String shortOf;
  private boolean pending,registered,sharing,releaseFailed;
  private int width,height;
- private static String map;
+ private static String map,body;
+ /** Another way to put the look on one photo at a time. Only a test build sets it. */
+ static boolean whole;
  private Watch watch;
 
  Shooter(Main screen,Handler h,Trace log,Looks looks,Plan plan){this.screen=screen;this.h=h;this.log=log;this.looks=looks;this.plan=plan;}
@@ -83,7 +85,7 @@ final class Shooter {
        cb=cls(SEQ+"$ShutterSequenceCallback");
        seq.getMethod("storeImage",cls(IMAGE),Boolean.TYPE);
        if(sd.root==null||removed){fail("No card","Put in a card that has been used in the camera, then open the app again.");return;}
-       if(map==null)map=SonyMap.detect(log,model());
+       if(map==null)map=SonyMap.detect(log,body=model());
        if(map==null||!map.contains("_PictureEffectPlus_00_")){fail("Not this camera","The app only knows the Sony a7 (ILCE-7).");return;}
        count();
        ready=true;
@@ -224,7 +226,7 @@ final class Shooter {
  private Object options(int saves)throws Exception{
     Class<?> type=cls(SEQ+"$Options");Object o=type.newInstance();
     Method text=type.getMethod("setOption",String.class,String.class),flag=type.getMethod("setOption",String.class,Boolean.TYPE),count=type.getMethod("setOption",String.class,Integer.TYPE);
-    String use=one?map:Modes.layout(map,dir());
+    String use=one?map:Modes.layout(body,map,dir());
     text.invoke(o,"MEMORY_MAP_FILE",use);
     if(!one)flag.invoke(o,"INTERIM_PRE_REVIEW_ENABLED",true);
     count.invoke(o,"EXPOSURE_COUNT",1);count.invoke(o,"RECORD_COUNT",saves);
@@ -578,7 +580,7 @@ final class Shooter {
  volatile Throwable sideError;
  void plain(int n,Throwable e){
     plain++;log.mark("LUT FAILED photo "+n+" "+Trace.why(e)+" / saving it as it is");
-    screen.notice(width==6000&&height==4000?"PHOTO "+n+" SAVED WITHOUT LOOK":"NO LOOK: SET JPEG TO L AND 3:2");
+    screen.notice(whole||width==6000&&height==4000?"PHOTO "+n+" SAVED WITHOUT LOOK":"NO LOOK: SET JPEG TO L AND 3:2");
  }
  void hand(Object image,String what,boolean both)throws Exception{hand(image,what,both,0);}
  /** both: Sony writes the RAW too. n: the photo whose RAW the app writes itself, or 0. */
@@ -641,7 +643,7 @@ final class Shooter {
  }};
  private boolean grade(Object image,int n,Looks.Look l){
     long t=now();
-    try{log.mark("BEGIN Full LUT photo "+n);PackedLut.apply(image,dir(),ex,log,this,l.table(),true);log.mark("Full LUT ms="+(now()-t));return true;}
+    try{log.mark("BEGIN Full LUT photo "+n);if(whole)Whole.apply(image,log,l.table());else PackedLut.apply(image,dir(),ex,log,this,l.table(),true);log.mark("Full LUT ms="+(now()-t));return true;}
     catch(Throwable e){plain(n,e);return false;}
  }
 

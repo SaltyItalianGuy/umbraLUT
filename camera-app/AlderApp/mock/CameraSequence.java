@@ -110,7 +110,7 @@ public class CameraSequence {
    boolean own;public void setSource(RawData raw,boolean own){input=raw;this.own=own;}
    private int area=-1;public boolean execute(){if(DSP.fast&&(area=DSP.areas.take(50331648))<0)return false;return input!=null&&!(held>0&&new java.io.File(android.os.Environment.getExternalStorageDirectory(),"A7PROBE/ONEIMAGE").exists());}
    private static void content(){byte[] b=new byte[2];int id=0;boolean ok=true;for(int k=0;k<24;k++){java.nio.ByteBuffer p=place.duplicate();p.clear();p.position(k<<20);p.get(b);if(k==0)id=b[1];ok&=b[0]==k&&b[1]==id;}android.util.Log.i("MOCK","content of photo "+id+" complete="+ok);if(!ok)android.util.Log.e("MOCK","FATAL mixed undeveloped photo");}
-   public OptimizedImage getOutput(){content();android.util.Log.i("MOCK","developed undeveloped photo "+input.id);input.used=true;if(own)input.release();synchronized(CameraSequence.class){held++;System.out.println("MOCK images held="+held);}OptimizedImage i=new OptimizedImage();if(area>=0)i.base=0x10000000+area/16*0x3000000;i.counted=true;i.keep=keep;i.from=input;final int a=area;i.give=new Runnable(){public void run(){DSP.areas.give(a);}};return i;}
+   public OptimizedImage getOutput(){content();android.util.Log.i("MOCK","developed undeveloped photo "+input.id);input.used=true;if(own)input.release();synchronized(CameraSequence.class){held++;System.out.println("MOCK images held="+held);}OptimizedImage i=new OptimizedImage();i.shape();if(area>=0)i.base=0x10000000+area/16*0x3000000;i.counted=true;i.keep=keep;i.from=input;final int a=area;i.give=new Runnable(){public void run(){DSP.areas.give(a);}};return i;}
    public void release(){}
  }
 }

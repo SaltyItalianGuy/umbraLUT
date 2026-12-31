@@ -171,7 +171,7 @@ final class Pieces extends PackedLut {
  // Direct access to the chip's memory (Probe 0.86 to 0.88): the look in about 1 s instead of 2, and straight into the picture that is saved.
  /** When Sony's software does not open the memory, the old way does the work. */
  volatile boolean direct;
- private static boolean sim(){try{Class.forName("com.sony.scalar.hardware.Areas");return true;}catch(Throwable e){return false;}}
+ static boolean sim(){try{Class.forName("com.sony.scalar.hardware.Areas");return true;}catch(Throwable e){return false;}}
  /** The address goes in as Sony reports it, with every bit. addr() checks the lower ones first. */
  private Direct open(Object m,int bytes)throws Exception{addr(m,8);return new Direct(m,prop(m,"memory-address"),bytes,sim());}
  private static final int JOB=32;private Object sourceImage;private volatile String way="";

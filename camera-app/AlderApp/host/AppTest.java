@@ -104,9 +104,9 @@ public class AppTest {
  }
  public static void main(String[] a)throws Exception{
     String on="/android/system/etc/memmap/libILDCSC_MUSASHI8Gb24m_PictureEffectPlus_00_02.so",dl=new File("../CalProbe/lib/armeabi").getAbsolutePath();
-    check(Modes.layout(on,dl).endsWith(Modes.LAYOUT),"layout");
-    String[][] bad={{on.replace("8Gb","4Gb"),dl},{null,dl},{on,"build"}};
-    for(String[] x:bad){boolean no=false;try{Modes.layout(x[0],x[1]);}catch(Exception e){no=true;}check(no,"wrong layout accepted "+x[0]);}
+    check(Modes.layout("ILCE-7",on,dl).endsWith(Modes.LAYOUT),"layout");
+    String[][] bad={{"ILCE-7",on.replace("8Gb","4Gb"),dl},{"ILCE-7",null,dl},{"ILCE-7",on,"build"},{"ILCE-6500",on,dl},{"ILCE-6300",on,dl},{null,on,dl}};
+    for(String[] x:bad){boolean no=false;try{Modes.layout(x[0],x[1],x[2]);}catch(Exception e){no=true;}check(no,"wrong layout accepted "+x[0]+" "+x[1]);}
     // A fixed white balance, and an old check value that is none.
     check(LookFile.white(0x157C4257)==5500&&LookFile.white(0)==0&&LookFile.white(0x12345678)==0&&LookFile.white(0x157D4257)==0,"white balance of a look");
     FileNotFoundException none=new FileNotFoundException("x");
@@ -132,6 +132,7 @@ public class AppTest {
     check(850*12000>=RawLook.EVEN+Pieces.SMALL,"no room for a DNG");
     looks(root);
     samples(root);
+    BodyTest.all(root);
     System.out.println("PASS layout, looks, samples, photos on the card");
  }
 }
