@@ -108,11 +108,14 @@ final class Pieces extends PackedLut {
  /** The copy is not needed. */
  void discard(int k){if(k>=SPARE)dropSpare(k);else full[k]=false;}
  boolean isFull(int k){return full[k];}
- private Link.Place block(String what)throws Exception{Object x=buffer(RAW,what);return new Link.Place(x,new Link.Place(x,addr(x,RAW),RAW).base,RAW);}
+ private Link.Place block(String what)throws Exception{Object x=buffer(RAW,what);try{return new Link.Place(x,new Link.Place(x,addr(x,RAW),RAW).base,RAW);}catch(Exception e){free(x);throw e;}}
  /** Room for two undeveloped photos, in one 48 MB area. */
  void blocks()throws Exception{
-    for(int i=0;i<2;i++)block[i]=block("undeveloped photo "+(i+1));
-    require(apart(block[0].base,RAW,block[1].base,RAW),"Overlapping blocks");note("ROOM at "+Integer.toHexString(block[0].base)+" and "+Integer.toHexString(block[1].base));
+    try{
+       for(int i=0;i<2;i++)block[i]=block("undeveloped photo "+(i+1));
+       require(apart(block[0].base,RAW,block[1].base,RAW),"Overlapping blocks");
+    }catch(Exception e){dropRoom();throw e;}
+    note("ROOM at "+Integer.toHexString(block[0].base)+" and "+Integer.toHexString(block[1].base));
  }
  boolean hasRoom(){return block[0]!=null||block[1]!=null;}
  void dropRoom(){for(int i=0;i<2;i++)drop(i);}
@@ -121,7 +124,8 @@ final class Pieces extends PackedLut {
  void spare()throws Exception{spare(SPARE);}
  void spare(int k)throws Exception{
     require(k>=SPARE&&block[k]==null,"The spare place is taken");block[k]=block("the spare place");
-    for(int i=0;i<block.length;i++)require(i==k||block[i]==null||apart(block[k].base,RAW,block[i].base,RAW),"Overlapping blocks");
+    try{for(int i=0;i<block.length;i++)require(i==k||block[i]==null||apart(block[k].base,RAW,block[i].base,RAW),"Overlapping blocks");}
+    catch(Exception e){drop(k);throw e;}
  }
  boolean has(int k){return block[k]!=null;}
  void dropSpare(){drop(SPARE);drop(SPARE2);}
