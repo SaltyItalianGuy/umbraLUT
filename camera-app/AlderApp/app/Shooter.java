@@ -63,7 +63,7 @@ final class Shooter {
  private String shortOf;
  private boolean pending,registered,sharing,releaseFailed;
  private int width,height;
- private static String map;
+ private static String map,body;
  private Watch watch;
 
  Shooter(Main screen,Handler h,Trace log,Looks looks,Plan plan){this.screen=screen;this.h=h;this.log=log;this.looks=looks;this.plan=plan;}
@@ -83,7 +83,7 @@ final class Shooter {
        cb=cls(SEQ+"$ShutterSequenceCallback");
        seq.getMethod("storeImage",cls(IMAGE),Boolean.TYPE);
        if(sd.root==null||removed){fail("No card","Put in a card that has been used in the camera, then open the app again.");return;}
-       if(map==null)map=SonyMap.detect(log,model());
+       if(map==null)map=SonyMap.detect(log,body=model());
        if(map==null||!map.contains("_PictureEffectPlus_00_")){fail("Not this camera","The app only knows the Sony a7 (ILCE-7).");return;}
        count();
        ready=true;
@@ -224,7 +224,7 @@ final class Shooter {
  private Object options(int saves)throws Exception{
     Class<?> type=cls(SEQ+"$Options");Object o=type.newInstance();
     Method text=type.getMethod("setOption",String.class,String.class),flag=type.getMethod("setOption",String.class,Boolean.TYPE),count=type.getMethod("setOption",String.class,Integer.TYPE);
-    String use=one?map:Modes.layout(map,dir());
+    String use=one?map:Modes.layout(body,map,dir());
     text.invoke(o,"MEMORY_MAP_FILE",use);
     if(!one)flag.invoke(o,"INTERIM_PRE_REVIEW_ENABLED",true);
     count.invoke(o,"EXPOSURE_COUNT",1);count.invoke(o,"RECORD_COUNT",saves);
