@@ -71,7 +71,7 @@ Each one was learnt on a real a7, some by freezing it. The [notes](docs/CAMERA-N
 
 1. Give your build its own name and package, so that it can sit beside the original.
 2. Start with one photo. Then two quick ones, then the full six.
-3. Look at the photos themselves at 100%. A file that opens can still have damaged rows.
+3. Look at the photos themselves at 100%. A file that opens can still have damaged rows. `node camera-app/tools/rawcheck.js --original SONY.ARW folder` finds many of them in RAW files and only reads.
 4. Read the log on the card, `A7PROBE/APP....TXT`. It has a time for every step. `RESULT` near the end means that the app closed normally, `WATCH` that it got stuck.
 5. Report the version, the mode, the number of photos, and what the screen showed. "It froze after photo 3" is a good report.
 
