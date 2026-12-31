@@ -127,7 +127,7 @@ final class HostRun {
     main.ui.post(new Runnable(){public void run(){
        if(main.exiting)return;write("ACT "+end);Shooter k=main.shooter;if(end.equals("card out")){pulled=true;if(k!=null)k.removed=true;}
        // As long as Main.onPause() waits.
-       RawOut r=k==null?null:k.raw;allowed=4000+(k==null?0:Math.min(4,k.waiting)*3000)+(r==null?0:(r.look!=null?Math.min(4,r.left())*4000:Math.min(2,r.left())*3000));
+       RawOut r=k==null?null:k.raw;allowed=4000+(k==null?0:k.flight()+Math.min(4,k.waiting)*3000)+(r==null?0:(r.look!=null?Math.min(4,r.left())*4000:Math.min(2,r.left())*3000));
        closing=System.nanoTime();main.close();
     }});
  }
@@ -255,8 +255,8 @@ final class HostRun {
        if(n!=null)for(String e:new String[]{".ARW",".DNG"}){File f=new File(dir,n+e);if(f.exists())raw=f;}
        // One at a time, Sony writes the RAW. The simulated one is only a stub.
        boolean sony=raw!=null&&raw.length()<1000000;if(raw!=null&&!sony){adds=holds(raw,s.id);if(adds<0)broken("I7","the RAW next to a photo does not hold its data");}
-       // A RAW without its name still counts as the photo.
-       int kept=adds;if(raw==null&&!mode.equals("JPEG"))for(File f:first)if(kept<0)kept=holds(f,s.id);
+       // A RAW without its name still counts as the photo, and so does one that opens under a name of its own.
+       int kept=adds;if(raw==null&&!mode.equals("JPEG")){for(File f:first)if(kept<0)kept=holds(f,s.id);for(File f:all)if(kept<0&&f.getName().endsWith("R.ARW"))kept=holds(f,s.id);}
        boolean full=v!=null&&v.shows.startsWith(s.id+" full"),small=v!=null&&v.shows.startsWith(s.id+" small");
        if(v!=null&&!full&&!small){broken("I6","a saved picture shows "+(v.shows.startsWith("nothing")?"nothing of the photo":"another photo"));continue;}
        if(!full&&!(lut&&kept>=0)){

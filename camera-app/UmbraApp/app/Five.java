@@ -356,6 +356,8 @@ final class Five implements Order {
     hush(false);if(raw!=null)raw.stop(s.stopped?0:12000);
     if(s.flyingRaw!=null){Photo p=new Photo();p.n=s.shots;p.look=s.flyingLook;all.add(p);last=s.flyingRaw;inside=p;s.flyingRaw=null;if(raw!=null)s.noRaw(p.n);}
     if(!s.removed&&!all.isEmpty())complete();
+    // Without a card nothing is saved. A look that still runs must not write into a picture that was given back.
+    if(s.removed&&pieces.open())try{pieces.finish();}catch(Throwable t){s.log.line("The last look "+Trace.why(t));}
     // Whatever still waits undeveloped cannot be used any more, but its memory is needed: a save without a free area waits for ever.
     for(Photo p:all)p.at=-1;
     pieces.dropSpare();pieces.dropRoom();
