@@ -37,7 +37,7 @@ final class Setup extends View {
  /** Only the white balance. own: Sony's name of what the camera is set to. */
  void ask(String own){if(open)return;alone=true;from=own;show(WHITE);}
  private void show(int s){
-    step=s;open=true;if(s==WHITE)whites=app.whites();
+    step=s;open=true;asks=null;if(s==WHITE)whites=app.whites();
     at=s==MODE?mode:s==TYPE?dng?1:0:s==LIVE?preview?0:1:0;if(s==WHITE)for(int i=0;i<whites.size();i++)if(whites.get(i)[0].equals(white))at=i;
     setVisibility(VISIBLE);invalidate();
  }
@@ -55,11 +55,14 @@ final class Setup extends View {
     for(String[] b:app.broken())if(l.size()<7)l.add("-"+b[0]+": "+b[1]);
     return l.toArray(new String[0]);
  }
+ /** The camera takes about 35 ms for each of its answers, and next() runs several times per drawing. So it is asked once per screen. */
+ private Boolean asks;
+ private boolean asks(){if(asks==null)asks=app.asks();return asks;}
  /** Which screens there are, for the count on top. The last two depend on what is known at that point. */
  private int next(int s){
     if(s==MODE)return mode==About.LUT?TYPE:LIVE;
     if(s==TYPE)return LIVE;
-    if(s==LIVE&&mode==About.LUT&&app.asks()&&!app.whites().isEmpty())return WHITE;
+    if(s==LIVE&&mode==About.LUT&&!app.whites().isEmpty()&&asks())return WHITE;
     if(s<=WHITE&&app.noLooks())return NONE;
     return -1;
  }
@@ -67,7 +70,8 @@ final class Setup extends View {
  private void take(){
     if(step==MODE)mode=at;else if(step==TYPE)dng=at==1;else if(step==LIVE)preview=at==0;else if(step==WHITE&&at<whites.size())white=whites.get(at)[0];
     if(alone){close();app.white(white);return;}
-    int n=next(step);if(n>=0){show(n);return;}
+    // Where to go is decided by what the camera says now.
+    asks=null;int n=next(step);if(n>=0){show(n);return;}
     close();app.finished(mode,dng,preview,mode==About.LUT?white:"");
  }
  /** True when the button is used here. The mode dial and the shutter are not. */
