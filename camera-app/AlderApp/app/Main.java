@@ -37,6 +37,8 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
  private Sd.Session card;
  private SharedPreferences store;
  private final Shooter.Plan plan=new Shooter.Plan();
+ /** The one this screen was started with. The menu changes the other one at once, but this process cannot follow it. */
+ private Shooter.Plan started;
  protected volatile Shooter shooter;
  private volatile SurfaceHolder surface;
  private volatile boolean exiting;
@@ -49,6 +51,7 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
    getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
    store=getSharedPreferences("alder",MODE_PRIVATE);
    plan.raw=store.getBoolean("raw",false);plan.lut=store.getBoolean("rawlut",false);dng=store.getBoolean("dng",false);preview=store.getBoolean("preview",true);rawWhite=store.getString("rawwhite","");
+   started=plan.copy();
    screens++;if(plan.raw||made!=null)PackedLut.most=Leftover.rows(plan.raw,plan.lut);if(made==null)made=plan.toString();
    setup=new Setup(this,answers);
    log=new Trace();born();looks=new Looks(store,log);
@@ -190,7 +193,7 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
  /** Opens the camera. The look, the log and the card stay. */
  private void next(){
    if(exiting)return;
-   Shooter s=new Shooter(this,worker,log,looks,plan.copy());shooter=s;changed();
+   Shooter s=new Shooter(this,worker,log,looks,started);shooter=s;changed();
    s.check(card);if(lost)s.unusable();
    if(surface!=null)s.arm(surface);
  }
