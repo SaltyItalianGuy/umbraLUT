@@ -27,5 +27,7 @@ public class Areas {
     if(place>=48){pool&=~(1<<place-48);return;}
     int a=place/16;used[a]&=~(1<<place%16);if(used[a]==0)kind[a]=0;
  }
+ /** Nothing is taken, not even a small piece. */
+ synchronized boolean empty(){return free()==3&&pool==0;}
  public synchronized int free(){int n=0;for(int k:kind)if(k==0)n++;return n;}
 }

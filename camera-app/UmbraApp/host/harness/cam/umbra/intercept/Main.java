@@ -29,11 +29,11 @@ class Main {
  boolean unlucky(){return exiting;}
  boolean simulated(){return true;}
  byte[] front()throws IOException{return java.nio.file.Files.readAllBytes(front.toPath());}
- void awake(boolean on){}
+ void awake(boolean on){HostRun.awake=on;}
  void opened(Object ex,Camera camera){viewed=true;}
  void closing(){viewed=false;}
  void closed(Shooter s){
-    if(exiting)return;
+    awake(false);if(exiting)return;
     if(!quit&&(s.again||s.leave&&!s.failed)){next();return;}
     if(s.failed)return;
     ui.post(new Runnable(){public void run(){close();}});

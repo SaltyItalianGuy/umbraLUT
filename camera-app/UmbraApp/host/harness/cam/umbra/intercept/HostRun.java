@@ -15,21 +15,22 @@ import java.util.regex.*;
     Call: HostRun folder key=value ... Threads still race, so a seed repeats the scenario but not always the result. */
 final class HostRun {
  // The scenario.
- private static long seed=1;private static String mode="JPEG",end="leave",fault="none",gap="quick",look="same";private static int at=1,photos=1,exposure,hook;private static boolean dng,direct=true,drive,blind;
+ private static long seed=1;private static String mode="JPEG",end="leave",fault="none",gap="quick",look="same";private static int at=1,photos=1,exposure,hook;private static boolean dng,direct=true,drive,blind,empty,little;/** Sony's software does not open the chip's memory. */static boolean closed;
+ /** What the app has asked for: the camera must not go to sleep. */static volatile boolean awake;
  private static void draw(){
     Random r=new Random(seed*7919);mode=new String[]{"JPEG","RAWJPEG","RAWLUT"}[(int)(seed%3)];dng=r.nextBoolean();direct=r.nextInt(8)>0;drive=r.nextInt(8)==0;blind=r.nextInt(5)==0;
     photos=r.nextInt(3)==0?1+r.nextInt(3):4+r.nextInt(7);gap=r.nextInt(3)>0?"quick":"slow";look=r.nextInt(3)==0?"change":"same";
     if(r.nextInt(2)==0){
-       String[][] can={{"save fails","develop fails","shrink fails","enlarge fails","chip error","buffer refused","shot refused","photo missing","JPEG cut off","bad look","slow open","long exposure"},{"RAW not opened","card error","card full","RAW not closed","little memory"}};
+       String[][] can={{"save fails","develop fails","shrink fails","enlarge fails","chip error","buffer refused","shot refused","photo missing","JPEG cut off","bad look","slow open","late open","look fails","long exposure"},{"RAW not opened","card error","card full","RAW not closed","RAW thread dies","ARW missing"}};
        int n=r.nextInt(mode.equals("JPEG")?can[0].length:can[0].length+can[1].length);fault=n<can[0].length?can[0][n]:can[1][n-can[0].length];
-       at=1+r.nextInt(fault.equals("chip error")||fault.equals("buffer refused")?60:fault.startsWith("card")?9*photos:photos);
+       at=1+r.nextInt(fault.equals("look fails")?300:fault.equals("chip error")||fault.equals("buffer refused")?60:fault.startsWith("card")||fault.equals("RAW thread dies")?9*photos:photos);
        if(fault.equals("long exposure")){exposure=2000+r.nextInt(6000);photos=1+r.nextInt(3);}
     }
-    int e=r.nextInt(12);end=e<4?"leave":e<6?"wait":e<11?"power":"card out";if(e>=6)hook=1+r.nextInt(12*photos);
+    int e=r.nextInt(12);end=e<4?"leave":e<6?"wait":e<11?"power":"card out";if(e>=6)hook=1+r.nextInt(12*photos);empty=r.nextInt(6)==0;closed=r.nextInt(6)==0;little=!mode.equals("JPEG")&&(r.nextInt(8)==0||fault.equals("ARW missing"));
  }
  private static void set(String k,String v){
     if(k.equals("mode"))mode=v;else if(k.equals("end"))end=v;else if(k.equals("gap"))gap=v;else if(k.equals("look"))look=v;else if(k.equals("photos"))photos=Integer.parseInt(v);else if(k.equals("exposure"))exposure=Integer.parseInt(v);
-    else if(k.equals("hook"))hook=Integer.parseInt(v);else if(k.equals("dng"))dng=v.equals("1");else if(k.equals("direct"))direct=v.equals("1");else if(k.equals("drive"))drive=v.equals("1");else if(k.equals("blind"))blind=v.equals("1");
+    else if(k.equals("hook"))hook=Integer.parseInt(v);else if(k.equals("dng"))dng=v.equals("1");else if(k.equals("direct"))direct=v.equals("1");else if(k.equals("drive"))drive=v.equals("1");else if(k.equals("blind"))blind=v.equals("1");else if(k.equals("empty"))empty=v.equals("1");else if(k.equals("closed"))closed=v.equals("1");else if(k.equals("little"))little=v.equals("1");
     else if(k.equals("fault")){String[] a=v.split(":");fault=a[0];at=a.length>1?Integer.parseInt(a[1]):1;}else throw new IllegalArgumentException(k);
  }
 
@@ -58,6 +59,8 @@ final class HostRun {
  private static volatile int opened;static void opened(){opened++;}
  private static void mock(String s){
     write("MOCK "+s);
+    // The simulated card goes on when it was pulled. A real camera can keep no promise then.
+    if(pulled&&s.startsWith("FATAL promised"))return;
     if(s.startsWith("FATAL")){broken("I1",s.substring(6));if(s.contains("for ever")||s.contains("still has one to come")){Thread t=new Thread("Freeze"){public void run(){finish("the camera would be frozen now");}};t.start();SystemClock.sleep(60000);}}
     else if(s.startsWith("buffer refused")&&!plan.did("buffer refused"))broken("I9",s);
     else if(s.startsWith("shutter WITH")&&!mode.equals("RAWLUT"))broken("I10","the live view had its look on when the shutter fired");
@@ -95,7 +98,7 @@ final class HostRun {
     synchronized int times(){return times;}
     public int ms(String s){
        int n=call("ms "+s);synchronized(this){if(!s.equals("card")&&!s.equals("copy")&&++hooks==hook)act();}
-       int a,b;if(s.equals("open")){a=fault.equals("slow open")?3000:200;b=a+300;}else if(s.equals("shutter")){a=25;b=100;}else if(s.equals("arrive")){a=200+exposure;b=a+100;}
+       int a,b;if(s.equals("open")){a=fault.equals("slow open")?3000:fault.equals("late open")?16000:200;b=a+300;}else if(s.equals("shutter")){a=25;b=100;}else if(s.equals("arrive")){a=200+exposure;b=a+100;}
        else if(s.equals("develop")){a=330;b=370;}else if(s.equals("shrink")){a=30;b=60;}else if(s.equals("enlarge")){a=80;b=200;}else if(s.equals("save")){a=550;b=1100;}
        else if(s.equals("JPEG")){a=300;b=1500;}else if(s.equals("copy")){a=60;b=90;}else if(s.equals("read")){a=600;b=1000;}else if(s.equals("card")){a=60;b=90;}else throw new IllegalArgumentException(s);
        return a+new Random(seed*31+s.hashCode()*7L+n).nextInt(b-a);
@@ -106,14 +109,14 @@ final class HostRun {
     public void fill(ByteBuffer p,int id){
        synchronized(shots){came.add(id);}p.clear();byte[] b=data(id).clone();for(int k=0;k<24;k++){b[0]=(byte)k;b[1]=(byte)id;p.put(b);}
     }
-    public boolean whole(ByteBuffer p,int id){p.clear();byte[] b=data(id).clone(),r=new byte[MB];for(int k=0;k<24;k++){b[0]=(byte)k;b[1]=(byte)id;p.get(r);if(!Arrays.equals(r,b))return false;}return true;}
+    public boolean whole(ByteBuffer p,int id){p.clear();byte[] b=data(id).clone(),r=new byte[MB];for(int k=0;k<24;k++){b[0]=(byte)k;b[1]=(byte)id;int n=Math.min(MB,RawLook.A7-k*MB);p.get(r,0,n);if(Arrays.mismatch(r,0,n,b,0,n)>=0)return false;}return true;}
     private void real(OptimizedImage i){i.realAt=HostNative.PackedLut_reserve(BufferTest.IMAGE);i.real=HostNative.PackedLut_wrap(i.realAt,BufferTest.IMAGE);}
     public void paint(OptimizedImage i,int id){real(i);ByteBuffer b=i.real.duplicate();byte[] t=rows(id);for(int y=0;y<4000;y++){b.position(y*12128);b.put(t,shift(y),LINE);}}
     public void scaled(OptimizedImage from,OptimizedImage i){
        if(i.px==null){real(i);return;}if(from.real==null)return;
        byte[] r=new byte[LINE];ByteBuffer b=from.real.duplicate();b.clear();b.get(r);for(int k=0;k<i.px.length;k++)i.px[k]=r[k%LINE];
     }
-    public String saved(OptimizedImage i,int id){Save s=new Save();s.id=id;s.shows=shows(i,id);saves.add(s);write("SAVED raw="+id+" shows "+s.shows);return "";}
+    public String saved(OptimizedImage i,int id){Save s=new Save();s.id=id;s.shows=shows(i,id);saves.add(s);if(!awake)broken("I16","a photo is saved while the camera may go to sleep");write("SAVED raw="+id+" shows "+s.shows);return "";}
     public byte[] notes(int n){return HostJpeg.notes(front,n);}
  }
  static Plan plan;static final HashMap<Long,Integer> tables=new HashMap<Long,Integer>();
@@ -153,10 +156,10 @@ final class HostRun {
     for(int i=1;i<a.length;i++){int k=a[i].indexOf('=');if(!a[i].startsWith("seed="))set(a[i].substring(0,k),a[i].substring(k+1));}
     out=System.out;dir.mkdirs();log=new PrintWriter(new FileWriter(new File(dir,"log.txt")),true);
     System.setOut(new PrintStream(new OutputStream(){private final StringBuilder b=new StringBuilder();public synchronized void write(int c){if(c=='\n'){HostRun.write(b.toString().trim());b.setLength(0);}else b.append((char)c);}}));
-    String line="mode="+mode+" photos="+photos+" gap="+gap+" look="+look+" fault="+fault+":"+at+" exposure="+exposure+" end="+end+" hook="+hook+" dng="+(dng?1:0)+" direct="+(direct?1:0)+" drive="+(drive?1:0)+" blind="+(blind?1:0);
+    String line="mode="+mode+" photos="+photos+" gap="+gap+" look="+look+" fault="+fault+":"+at+" exposure="+exposure+" end="+end+" hook="+hook+" dng="+(dng?1:0)+" direct="+(direct?1:0)+" drive="+(drive?1:0)+" blind="+(blind?1:0)+" empty="+(empty?1:0)+" closed="+(closed?1:0)+" little="+(little?1:0);
     write("SEED "+seed+" "+line);out.println("RUN seed="+seed+" "+line);
-    plan=new Plan();card=new File(dir,"card").getCanonicalFile();File own=new File(dir,"own"),proc=new File(dir,"proc");for(File f:new File[]{new File(card,"DCIM"),new File(card,"A7PROBE"),new File(card,"UMBRA"),own,proc})f.mkdirs();
-    HostNative.PROC=proc.getPath();int kb=fault.equals("little memory")?25000:60000;
+    plan=new Plan();card=new File(dir,"card").getCanonicalFile();File own=new File(dir,"own"),proc=new File(dir,"proc");for(File f:new File[]{new File(card,empty?"DCIM":"DCIM/999TESTS"),new File(card,"A7PROBE"),new File(card,"UMBRA"),own,proc})f.mkdirs();
+    HostNative.PROC=proc.getPath();int kb=little?25000:60000;
     Files.write(new File(proc,"meminfo").toPath(),("MemFree: "+kb+" kB\nCached: "+kb+" kB\n").getBytes());Files.write(new File(proc,"cpuinfo").toPath(),("CPU architecture: "+(direct?7:5)+"\n").getBytes());
     for(File f:new File("looks").listFiles()){
        byte[] b=Files.readAllBytes(f.toPath());
@@ -207,8 +210,8 @@ final class HostRun {
  // The rules.
  /** Only after a normal end: what the app still holds. */
  private static void after(long ms){
-    if(Peek.free()!=3)broken("I12","only "+Peek.free()+" of 3 areas are free after closing");if(Peek.buffers()>0)broken("I12","buffers of the image chip were not given back: "+Peek.buffers());
-    if(Peek.pictures()!=0)broken("I12","pictures were not given back: "+Peek.pictures());if(Peek.open())broken("I12","an undeveloped photo is still open");
+    if(Peek.free()!=3)broken("I12","only "+Peek.free()+" of 3 areas are free after closing");else if(!Peek.empty())broken("I12","a small picture or a piece was not given back");if(Peek.buffers()>0)broken("I12","buffers of the image chip were not given back: "+Peek.buffers());
+    if(Peek.pictures()!=0)broken("I12","pictures were not given back: "+Peek.pictures());if(Peek.open())broken("I12","an undeveloped photo is still open");if(CameraEx.live!=null)broken("I12","the camera is still open");
     String l=HostNative.left();if(l.length()>0)broken("I12","normal memory was not given back:"+l);
     if(MemoryMapConfig.policy!=0)broken("I11","the sharing mode was not set back");
     TreeSet<String> t=new TreeSet<String>();for(Thread x:Thread.getAllStackTraces().keySet())if(x.isAlive()&&x.getName().startsWith("Umbra"))t.add(x.getName());if(!t.isEmpty()){stacks();broken("I15","threads go on after closing: "+t);}
@@ -232,6 +235,7 @@ final class HostRun {
        return adds;
     }finally{in.close();}
  }
+ private static boolean whole(File f)throws IOException{RandomAccessFile in=new RandomAccessFile(f,"r");try{in.seek(f.length()-2);return in.readUnsignedShort()==0xffd9;}finally{in.close();}}
  private static void files()throws IOException{
     TreeMap<Integer,String> name=new TreeMap<Integer,String>();File dir=new File(card,"DCIM/999TESTS");File[] all=dir.listFiles();if(all==null)all=new File[0];Arrays.sort(all);
     for(File f:all){
@@ -240,9 +244,11 @@ final class HostRun {
        byte[] b=new byte[80];FileInputStream in=new FileInputStream(f);try{in.read(b);}finally{in.close();}
        Matcher m=Pattern.compile("raw=(\\d+) ").matcher(new String(b,"ISO-8859-1"));if(m.find())name.put(Integer.parseInt(m.group(1)),f.getName().replace(".JPG",""));
     }
-    for(File f:all)if(f.getName().endsWith(".TMP")&&!noted("stays as "+f.getName()))broken("I8","a RAW stays under its first name on the card, and the log does not say so");
+    List<File> first=new ArrayList<File>();for(File f:all)if(f.getName().endsWith(".TMP"))first.add(f);for(File f:new File(card,"A7PROBE").listFiles())if(f.getName().endsWith(".TMP"))first.add(f);
+    for(File f:first)if(!noted("stays as "+f.getName()))broken("I8","a RAW stays under its first name on the card, and the log does not say so");
     boolean one=noted("one at a time from now")||noted("RAW one at a time")||noted("ORDER one at a time")||noted("SIMPLE mode")||noted("ONE at a time"),lut=mode.equals("RAWLUT");
-    boolean once=fault.equals("save fails")&&plan.did(fault);int plain=0;TreeSet<Integer> known=new TreeSet<Integer>();
+    // What nobody can avoid: the photo whose own save failed, and RAWs on a full card.
+    boolean once=(fault.equals("save fails")||fault.equals("save hangs"))&&plan.did(fault),filled=plan.did("card full");int plain=0,none=0;TreeSet<Integer> known=new TreeSet<Integer>();
     for(Shot s:shots.values()){
        if(s.id==0)continue;known.add(s.id);Save v=null;synchronized(saves){for(Save x:saves)if(x.id==s.id)v=x;}
        File raw=null;String n=name.get(s.id);int adds=-1;
@@ -250,23 +256,28 @@ final class HostRun {
        // One at a time, Sony writes the RAW. The simulated one is only a stub.
        boolean sony=raw!=null&&raw.length()<1000000;if(raw!=null&&!sony){adds=holds(raw,s.id);if(adds<0)broken("I7","the RAW next to a photo does not hold its data");}
        // A RAW without its name still counts as the photo.
-       int kept=adds;if(raw==null&&!mode.equals("JPEG"))for(File f:all)if(f.getName().endsWith(".TMP")&&kept<0)kept=holds(f,s.id);
+       int kept=adds;if(raw==null&&!mode.equals("JPEG"))for(File f:first)if(kept<0)kept=holds(f,s.id);
        boolean full=v!=null&&v.shows.startsWith(s.id+" full"),small=v!=null&&v.shows.startsWith(s.id+" small");
        if(v!=null&&!full&&!small){broken("I6","a saved picture shows "+(v.shows.startsWith("nothing")?"nothing of the photo":"another photo"));continue;}
        if(!full&&!(lut&&kept>=0)){
+          if(small&&lut&&filled&&said("NO RAW FILE FOR PHOTO "+s.n))continue;
           if(small)broken("I5",lut?"only the small picture of a photo is left, its RAW is lost":"a photo is only saved small"+(kept>=0?", its RAW is there":""));
           else if(once&&!lut)once=false;
           else broken("I5",kept<0?"a photo is lost completely":"no JPEG of a photo, only its RAW");
        }
+       if(full&&n!=null&&whole(new File(dir,n+".JPG")))synchronized(main.notices){for(String x:main.notices)if(x.startsWith("NOT FOUND ON CARD: PHOTO "+s.n+" ")){broken("I5","a photo is complete on the card, and the app says that it is not there");break;}}
        if(full&&v.shows.contains("other rows"))broken("I6","a photo has rows with and without its look");
        else if(full){
           int got=Integer.parseInt(v.shows.substring(v.shows.indexOf('=')+1));boolean bad=fault.equals("bad look")&&s.adds==5&&got<=1;
-          if(got==0&&s.adds!=0&&!lut&&!bad){
+          if(got==0&&s.adds!=0&&!lut&&!bad&&noted("photo "+s.n+" without look, on closing")){
+             // That is how it is meant when the camera is switched off. There is no time for looks.
+             if(noted("RESULT Stopped"))broken("I6","after one failure the waiting photos are saved without their look");
+          }else if(got==0&&s.adds!=0&&!lut&&!bad){
              if(++plain>plan.times())broken("I6",(plan.times()>0?"more than one photo lost its look after one failure":"a photo has no look")+", "+(said("PHOTO "+s.n+" SAVED WITHOUT LOOK")||said("NO LOOK: SET JPEG TO L AND 3:2")?"with":"without")+" a message");
           }else if(got!=0&&got!=s.adds&&!bad)broken("I6",got==2*s.adds?"a photo has its look twice":"a photo has the look of another one");
        }
        if(mode.equals("JPEG")||v==null||sony||one)continue;
-       boolean told=said("NO RAW FILE FOR PHOTO "+s.n);
+       boolean told=said("NO RAW FILE FOR PHOTO "+s.n);if(raw==null&&told&&!filled&&++none==2&&plan.times()==1)broken("I7","more than one photo has no RAW after one failure");
        if(raw==null){if(plan.times()==0||!told)broken("I7","a photo has no RAW "+(plan.times()==0?"without any failure":"after a failure")+", "+(told?"with":"without")+" a message");}
        else if(!lut&&adds>0)broken("I7","a normal RAW has a look");
        else if(lut&&adds>=0&&adds!=s.raw&&!(fault.equals("bad look")&&s.adds==5)){
@@ -275,6 +286,7 @@ final class HostRun {
           else if(plan.times()==0)broken("I7","a RAW has no look without any failure");
        }
     }
+    if(Pattern.compile("SAVE held back ms=[5-9][0-9]{3}").matcher(text).find())broken("I14","a save and a press waited 5 s for each other");
     for(int id:came)if(!known.contains(id))broken("I5","a photo came from the camera and was thrown away");
  }
  private static boolean finished;
@@ -283,7 +295,7 @@ final class HostRun {
     if(!pulled)try{pause(1700);files();}catch(Throwable e){trace(e);broken("HARNESS",Trace.why(e));}
     String order=noted("ORDER six quick photos")?"six quick":"one at a time";
     // Otherwise a mistake in the harness could hide everything.
-    if(fault.equals("none")&&!came.isEmpty()&&(!order.equals("six quick")||!noted("LOOK at start LOOKA kind=1")))broken("HARNESS","the normal way was not used");
+    if(fault.equals("none")&&!little&&!came.isEmpty()&&(!order.equals("six quick")||!noted("LOOK at start LOOKA kind=1")))broken("HARNESS","the normal way was not used");
     synchronized(wrong){for(String s:wrong)out.println("BROKEN "+s);}
     String s="END "+how+", photos="+came.size()+" saves="+saves.size()+" order="+order+" fault happened="+(plan.times()>0)+" ms="+(System.nanoTime()-start)/1000000;out.println(s);out.flush();write(s);
     Runtime.getRuntime().halt(wrong.isEmpty()?0:1);

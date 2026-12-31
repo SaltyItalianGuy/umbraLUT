@@ -44,6 +44,7 @@ final class HostNative {
  static int PackedLut_add(int f,ByteBuffer from,int at,int bytes){
     if(at<0||bytes<0||at+bytes>from.capacity())return -22;
     android.os.SystemClock.sleep((long)HostRun.plan.ms("card")*bytes>>20);
+    if(HostRun.plan.fails("RAW thread dies"))throw new IllegalStateException("a failure made by the harness");
     if(HostRun.plan.fails("card error"))return -5;if(HostRun.plan.fails("card full"))return -28;
     FileChannel c;synchronized(files){c=files.get(f);}if(c==null)return -9;
     try{ByteBuffer x=part(from,at,bytes);while(x.hasRemaining())c.write(x);return bytes;}catch(IOException e){return -5;}
@@ -60,7 +61,8 @@ final class HostNative {
  private static final class Window{Block b;int at,bytes;}
  private static final HashMap<Long,Window> windows=new HashMap<Long,Window>();private static long window=1;
  static long Direct_map(int address,int bytes){broken("the app wants the memory of a real camera");return 0;}
- static synchronized long Direct_pretend(long p,int bytes){Window w=new Window();w.b=find(p,bytes,"direct access");w.at=(int)(p-w.b.p);w.bytes=bytes;windows.put(++window,w);return window;}
+ /** On the camera only map() can be refused, so the app's own check with a small piece works then too. */
+ static synchronized long Direct_pretend(long p,int bytes)throws IOException{if(HostRun.closed&&bytes>2000000)throw new IOException("refused");Window w=new Window();w.b=find(p,bytes,"direct access");w.at=(int)(p-w.b.p);w.bytes=bytes;windows.put(++window,w);return window;}
  static synchronized void Direct_unmap(long p){if(windows.remove(p)==null)broken("closes direct access twice");}
  private static synchronized Window window(long p){Window w=windows.get(p);if(w==null)broken("direct access after it was closed");if(blocks.get(w.b.p)!=w.b)broken("direct access to a picture that was given back");return w;}
  private static boolean inside(int bytes,int at,int stride,int width,int rows){return at>=0&&at%8==0&&width>0&&width<=12288&&width%8==0&&stride>=width&&stride%8==0&&rows>0&&at+(long)stride*(rows-1)+width<=bytes;}
@@ -69,6 +71,7 @@ final class HostNative {
  static boolean Direct_rows(long p,int at,int stride,long q,int out,int outStride,int width,int rows,long lut,int row,int kind,int todo,int way,boolean seven,long[] time){
     Window a=window(p),b=window(q);
     if(!inside(a.bytes,at,stride,width,rows)||!inside(b.bytes,out,outStride,width,rows)||kind<0||kind>18||way<0||way>2||way==0&&(q!=p||out!=at||todo!=7)||(todo&2)!=0&&lut==0)return false;
+    if((todo&2)!=0&&rows>8&&HostRun.plan.fails("look fails"))return false;
     int by=(todo&2)==0?0:adds(lut,Direct_size());long t=System.nanoTime();byte[] r=new byte[width];ByteBuffer from=a.b.b.duplicate(),to=b.b.b.duplicate();from.clear();to.clear();
     for(int y=0;y<rows;y++){
        if((todo&1)!=0){from.position(a.at+at+y*stride);from.get(r);}
@@ -87,7 +90,7 @@ final class HostNative {
     android.os.SystemClock.sleep((long)HostRun.plan.ms("read")*bytes/24337152);part(into,to,bytes).put(part(a.b.b,a.at+at,bytes));return true;
  }
  static boolean Direct_tint(long map,ByteBuffer data,int count,int line,int row,int kind,boolean seven){
-    if(count<=0||line<=0||count%line!=0||count>data.capacity()||kind<0||kind>18)return false;
+    if(count<=0||line<=0||count%line!=0||count>data.capacity()||kind<0||kind>18||count>8*line&&HostRun.plan.fails("look fails"))return false;
     tint(data,0,count,adds(map,Direct_size()));if(count>8*line)HostRun.plan.look(count);return true;
  }
  private static void tint(ByteBuffer d,int at,int n,int by){byte[] r=new byte[n];part(d,at,n).get(r);add(r,n,by);part(d,at,n).put(r);}
@@ -102,12 +105,12 @@ final class HostNative {
  static boolean RawLook_lists(long p,short[] places){Block b=find(p,RawLook_size(),"RAW lists");b.adds=b.b.get((int)(p-b.p));return places.length==256;}
  private static boolean pair(int row,int rows){return row>=0&&rows>0&&(row&1)==0&&(rows&1)==0&&row+rows<=RawLook.ROWS;}
  static boolean RawLook_run(long p,ByteBuffer data,int at,int row,int rows,boolean seven){
-    if(!pair(row,rows)||(at&3)!=0||at<0||at+(row+rows)*6048>data.capacity())return false;
+    if(!pair(row,rows)||(at&3)!=0||at<0||at+(row+rows)*6048>data.capacity()||HostRun.plan.fails("look fails"))return false;
     tint(data,at+row*6048,rows*6048,adds(p,RawLook_size()));HostRun.plan.look(rows*12000);return true;
  }
  /** A row of a DNG is longer. Its end gets the start of the row again. */
  static boolean RawLook_pack(long p,ByteBuffer data,int at,int row,int rows,ByteBuffer out,int to,boolean seven){
-    if(!pair(row,rows)||(at&3)!=0||at<0||at+(row+rows)*6048>data.capacity()||to<0||to+rows*Dng.ROW>out.capacity())return false;
+    if(!pair(row,rows)||(at&3)!=0||at<0||at+(row+rows)*6048>data.capacity()||to<0||to+rows*Dng.ROW>out.capacity()||HostRun.plan.fails("look fails"))return false;
     int by=adds(p,RawLook_size());byte[] r=new byte[Dng.ROW];
     for(int y=0;y<rows;y++){part(data,at+(row+y)*6048,6048).get(r,0,6048);System.arraycopy(r,0,r,6048,Dng.ROW-6048);add(r,Dng.ROW,by);part(out,to+y*Dng.ROW,Dng.ROW).put(r);}
     HostRun.plan.look(rows*12000);return true;

@@ -8,7 +8,7 @@ import java.util.concurrent.*;
 final class HostAll {
  /** The known dangers. They run first when the seeds start at 1. */
  private static final String[] FIXED={
-  "mode=JPEG photos=1","mode=RAWJPEG photos=1","mode=RAWLUT photos=1 dng=0","mode=RAWLUT photos=1 dng=1",
+  "mode=JPEG photos=1 empty=1","mode=RAWJPEG photos=1 empty=1","mode=RAWLUT photos=1 dng=0","mode=RAWLUT photos=1 dng=1",
   "mode=JPEG photos=6","mode=RAWJPEG photos=6","mode=RAWLUT photos=6 dng=0","mode=RAWLUT photos=6 dng=1",
   "mode=JPEG photos=10 look=change","mode=RAWJPEG photos=10 look=change","mode=RAWLUT photos=10 dng=0 look=change","mode=RAWLUT photos=9 dng=1 gap=slow",
   "mode=JPEG photos=6 fault=save+fails:1","mode=JPEG photos=6 fault=save+fails:3","mode=RAWJPEG photos=4 fault=save+fails:2","mode=RAWLUT photos=4 fault=save+fails:2",
@@ -18,9 +18,10 @@ final class HostAll {
   "mode=JPEG photos=6 end=card+out hook=30","mode=RAWJPEG photos=6 end=card+out hook=30","mode=RAWLUT photos=6 end=card+out hook=25",
   "mode=RAWJPEG photos=2 fault=card+full:12","mode=RAWLUT photos=2 fault=card+full:12","mode=RAWLUT photos=2 dng=1 fault=RAW+not+closed:1","mode=RAWJPEG photos=2 fault=RAW+not+closed:1",
   "mode=JPEG photos=2 fault=save+hangs:2","mode=JPEG photos=2 gap=slow fault=JPEG+cut+off:1","mode=RAWJPEG photos=3 gap=slow fault=JPEG+cut+off:1",
-  "mode=RAWJPEG photos=2 fault=little+memory","mode=RAWJPEG photos=1 fault=little+memory end=power hook=3",
+  "mode=RAWJPEG photos=2 little=1","mode=RAWJPEG photos=1 little=1 end=power hook=3","mode=RAWJPEG photos=2 little=1 fault=ARW+missing:1",
+  "mode=JPEG photos=4 fault=look+fails:20","mode=JPEG photos=6 closed=1","mode=RAWJPEG photos=6 closed=1","mode=RAWLUT photos=6 closed=1","mode=RAWLUT photos=3 fault=RAW+thread+dies:3","mode=JPEG photos=4 fault=buffer+refused:21","mode=JPEG photos=1 fault=late+open",
   "mode=JPEG photos=1 fault=slow+open end=power hook=1","mode=JPEG photos=5 look=change fault=bad+look"};
- private static final String[] USUAL={"gap=quick","look=same","fault=none","exposure=0","end=leave","hook=0","direct=1","drive=0","blind=0","dng=0"};
+ private static final String[] USUAL={"gap=quick","look=same","fault=none","exposure=0","end=leave","hook=0","direct=1","drive=0","blind=0","dng=0","empty=0","closed=0","little=0"};
  private static String java;
  private static List<String> run(String name,String args,boolean keep)throws Exception{
     List<String> c=new ArrayList<String>(Arrays.asList(java,"-Xmx160m","-XX:MaxDirectMemorySize=700m","-XX:+UseSerialGC","-XX:TieredStopAtLevel=1","-cp","classes","cam.umbra.intercept.HostRun","runs/"+name));
