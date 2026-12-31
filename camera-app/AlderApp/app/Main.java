@@ -108,6 +108,8 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
  }
  private void unplace(){
    final HandlerThread t=painter;if(t==null)return;painter=null;
+   // Without a window of their own the readings are on this thread, which cannot wait for itself.
+   if(hud.home().getLooper()==Looper.myLooper()){t.quit();return;}
    hud.home().post(new Runnable(){public void run(){if(windowed)try{getWindowManager().removeView(hud);}catch(RuntimeException ignored){}windowed=false;t.quit();}});
    try{t.join(1500);}catch(InterruptedException ignored){}
    t.quit();
