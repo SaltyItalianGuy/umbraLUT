@@ -137,7 +137,7 @@ final class RawOut {
        Header h=null;long t=System.nanoTime();
        if(x.jpeg!=null)try{File from=new File(dir,"SIM.JPG");if(!s.simulated()||!from.exists())from=x.jpeg;
           h=Header.build(front,from,front.length+A7,rooms[turns&1]);log.line("RAW "+x.n+" front ms="+(System.nanoTime()-t)/1000000+" / "+h.note);}
-       catch(IOException e){log.mark("RAW "+x.n+" NO HEADER "+Trace.why(e));}
+       catch(Exception e){log.mark("RAW "+x.n+" NO HEADER "+Trace.why(e));}
        synchronized(shots){while(taken)shots.wait();taken=true;}
        t=System.nanoTime();int k=x.place;x.h=h;
        all.clear();all.put(h==null?new byte[front.length]:h.front);all.clear();
@@ -155,17 +155,18 @@ final class RawOut {
     Looks.Look l=s.looks.now;LookFile.White w=s.table();if(l==null||w==null||w==refused||look.has(l.file,w)||!s.calm())return;
     try{log.line("RAW table "+l.name+", "+w+" ms="+look.load(l.file,w));}catch(Exception e){refused=w;log.mark("RAW table "+Trace.why(e));s.screen.notice("RAW TABLE DAMAGED, SEND THE LOOK AGAIN");}
  }
- private ByteBuffer behind;
+ private ByteBuffer behind;/** The screen said that a DNG became an ARW. */private boolean told;
  /** The writing thread, for one photo that has its front. */
  private void bake(final Shot x)throws Exception{
     long t=System.nanoTime();Header h=x.h;String why;x.dng=dng&&PackedLut.all().capacity()>=RawLook.EVEN+Pieces.SMALL;
+    if(dng&&!x.dng){log.mark("RAW "+x.n+" AS ARW, too little memory for a DNG, bytes="+PackedLut.all().capacity());if(!told){told=true;s.screen.notice("LITTLE MEMORY: ARW INSTEAD OF DNG");}}
     try{
        if(s.simulated()&&new File(dir,"NOLOOK2").delete())throw new IOException("A failure made for the simulation");
        if(x.use==null)throw new IOException("No look");if(x.white==null)throw new IOException("No table for this white balance");
        if(h.more>0){if(behind==null||behind.capacity()<h.more)behind=ByteBuffer.allocateDirect(Math.max(h.more,600000));behind.clear();behind.put(h.tail,0,h.more);}
-       if(Math.abs(h.balance[0]-x.white.red)>12||Math.abs(h.balance[2]-x.white.blue)>12)log.mark("RAW "+x.n+" WHITE BALANCE "+h.balance[0]+" "+h.balance[2]+" but the table "+x.white+" is for "+x.white.red+" "+x.white.blue);
+       if(Math.abs(h.balance[0]-x.white.red)>12||Math.abs(h.balance[2]-x.white.blue)>12){log.mark("RAW "+x.n+" WHITE BALANCE "+h.balance[0]+" "+h.balance[2]+" but the table "+x.white+" is for "+x.white.red+" "+x.white.blue);s.screen.notice("PHOTO "+x.n+": ANOTHER WHITE BALANCE THAN ITS LOOK");}
        // The third core is the one that hears the button.
-       int threads=s.calm()?3:2;long m=look.load(x.use.file,x.white);File f;synchronized(turn){f=temp();}
+       int threads=s.calm()?3:2;long m=look.load(x.use.file,x.white);File f;synchronized(turn){f=temp(x);}
        long l=bake(x,f,threads);
        x.file=f;name(x);
        log.mark("RAW "+x.n+" with "+x.use.name+" complete, table ms="+m+" look ms="+l+" on cores="+threads+" everything ms="+(System.nanoTime()-t)/1000000);
@@ -180,7 +181,7 @@ final class RawOut {
     synchronized(shots){if(x.out)why=null;}
     if(why==null){
        // The look is on the whole photo, only writing went wrong. Once more, a piece at a time.
-       File f;synchronized(turn){f=temp();}if(x.dng)bake(x,f,2);else put(f,h.more);x.file=f;name(x);log.mark("RAW "+x.n+" with "+x.use.name+" complete at the second try");ended(x);return;
+       File f;synchronized(turn){f=temp(x);}if(x.dng)bake(x,f,2);else put(f,h.more);x.file=f;name(x);log.mark("RAW "+x.n+" with "+x.use.name+" complete at the second try");ended(x);return;
     }
     pieces.out(x.place,data);all.clear();all.put(new byte[front.length]);all.clear();
     x.h=null;leave(x);if(x.use!=null)s.screen.notice("PHOTO "+x.n+": RAW WITHOUT THE LOOK");data(x);
@@ -192,13 +193,13 @@ final class RawOut {
  }
  /** The whole memory into a new file. more: bytes of the preview behind it. */
  private void put(File file,int more)throws Exception{
-    int f=-1;boolean ok=false;
+    int f=-1;boolean ok=false,made=false;
     try{
-       synchronized(turn){f=good(PackedLut.begin(file.getPath()),"Not opened");}
+       synchronized(turn){f=good(PackedLut.begin(file.getPath()),"Not opened");}made=true;
        for(int at=0,end=front.length+A7;at<end;at+=STEP){while(paused)Thread.sleep(5);synchronized(turn){good(PackedLut.add(f,all,at,Math.min(STEP,end-at)),"Not written");}log.beat();}
        if(more>0)synchronized(turn){good(PackedLut.add(f,behind,0,more),"Not written");}
        int g=f;f=-1;synchronized(turn){good(PackedLut.end(g),"Not finished");}ok=true;
-    }finally{if(f>=0)PackedLut.end(f);if(!ok)file.delete();}
+    }finally{if(f>=0)PackedLut.end(f);if(!ok&&made)file.delete();}
  }
  /** The number of its JPEG. */
  private void name(Shot x)throws Exception{
@@ -213,7 +214,7 @@ final class RawOut {
     for(;;){
        name();Shot x;
        synchronized(shots){if(full==null)shots.wait(40);x=full;}
-       if(x!=null){try{if(x.h!=null)bake(x);else data(x);}catch(IOException e){lost(x,"not written, "+Trace.why(e));}finally{synchronized(shots){full=null;taken=false;shots.notifyAll();}}continue;}
+       if(x!=null){try{if(x.h!=null)bake(x);else data(x);}catch(InterruptedException e){throw e;}catch(Exception e){lost(x,"not written, "+Trace.why(e));}finally{synchronized(shots){full=null;taken=false;shots.notifyAll();}}continue;}
        if(stopped&&!reader.isAlive()&&(over||left()==0))return;
        // The camera's thread hears the presses, so with RAW it does not look for the photos on the card itself.
        if(!stopped&&Shooter.now()-looked>200&&s.calm()){synchronized(turn){if(s.calm())s.look();}looked=Shooter.now();}
@@ -231,20 +232,21 @@ final class RawOut {
  private final byte[] spot=Pieces.spot();private final Header.Room room=new Header.Room();
  /** In the folder of the photos. The camera gives a file a new name, but never moves it to another folder: in Probe 0.77 all ten RAWs
      stayed in A7PROBE. */
- private File temp()throws IOException{
-    File d=s.checkCard.folder();if(d==null)d=dir;
+ private File temp(Shot x)throws IOException{
+    // The next photo may already be in a new folder.
+    File j;synchronized(shots){j=x.jpeg;}File d=j!=null?j.getParentFile():s.checkCard.folder();if(d==null)d=dir;
     for(int i=0;i<1000;i++){File f=named(d,String.format(Locale.US,"R%07d.TMP",serial++%10000000));if(!f.exists())return f;}
     throw new IOException("No free name");
  }
  private void data(Shot x)throws Exception{
-    long t=System.nanoTime(),wait=0;int f=-1;boolean ok=false;File file=null;
+    long t=System.nanoTime(),wait=0;int f=-1;boolean ok=false,made=false;File file=null;
     // RAW-LUT without a front: the look needs the white balance, so this one stays a normal RAW.
     if(look!=null&&!x.out){x.until(RawLook.ROWS);leave(x);s.screen.notice("PHOTO "+x.n+": RAW WITHOUT THE LOOK");}
     try{
        x.marks=Pieces.marks(data,spot);
        if(s.simulated()&&new File(dir,"NORAW2").delete())throw new IOException("A failure made for the simulation");
        // The front is still empty. Until the end the file does not look like a photo.
-       synchronized(turn){file=temp();f=good(PackedLut.begin(file.getPath()),"Not opened");}
+       synchronized(turn){file=temp(x);f=good(PackedLut.begin(file.getPath()),"Not opened");}made=true;
        for(int at=0,end=front.length+A7;at<end;at+=STEP){
           long w=System.nanoTime();while(paused)Thread.sleep(5);
           synchronized(turn){wait+=System.nanoTime()-w;good(PackedLut.add(f,all,at,Math.min(STEP,end-at)),"Not written");}
@@ -252,7 +254,7 @@ final class RawOut {
        }
        int g=f;f=-1;long w=System.nanoTime();synchronized(turn){wait+=System.nanoTime()-w;good(PackedLut.end(g),"Not finished");}
        ok=true;
-    }finally{if(f>=0)PackedLut.end(f);if(!ok&&f>=0)file.delete();}
+    }finally{if(f>=0)PackedLut.end(f);if(!ok&&made)file.delete();}
     synchronized(shots){x.file=file;x.written=true;}
     log.mark("RAW "+x.n+" data written ms="+(System.nanoTime()-t)/1000000+" of which waiting ms="+wait/1000000+" to "+file.getParentFile().getName()+"/"+file.getName());s.again(0);
  }
@@ -273,19 +275,26 @@ final class RawOut {
     for(;;){
        Shot x=null;synchronized(shots){for(Shot y:shots)if(y.written&&(y.jpeg!=null||y.none)){x=y;break;}}
        if(x==null)return;
-       if(x.none){lost(x,"stays as "+x.file.getName()+", its JPEG did not come");continue;}
        // Not around a press. The data is on the card already, so this can wait for a pause.
        if(!stopped&&!s.calm())return;
        while(paused)Thread.sleep(5);
-       try{synchronized(turn){finish(x);}}
-       catch(IOException e){lost(x,"stays as "+x.file.getName()+", "+Trace.why(e));continue;}
+       try{synchronized(turn){if(x.none)alone(x);else finish(x);}}
+       catch(InterruptedException e){throw e;}catch(Exception e){lost(x,"stays as "+x.file.getName()+", "+Trace.why(e));continue;}
        ended(x);
     }
+ }
+ /** Its JPEG did not come, and this may be the only copy of the photo. So the file gets the front of the pattern and opens as a RAW, with the
+     wrong white balance. The name does not end in four digits, so the camera should not take it for one of its own numbers. */
+ private void alone(Shot x)throws IOException{
+    RandomAccessFile f=new RandomAccessFile(x.file,"rw");try{f.write(front);f.getFD().sync();}finally{f.close();}
+    String n=x.file.getName();File to=named(x.file.getParentFile(),n.substring(1,8)+"R.ARW");
+    if(to.exists()||!x.file.renameTo(to))throw new IOException("could not become "+to.getName());
+    log.mark("RAW "+x.n+" without its JPEG is "+to.getParentFile().getName()+"/"+to.getName()+", the wrong white balance");s.screen.notice("PHOTO "+x.n+" IS "+to.getName()+", WITHOUT ITS COLOURS");
  }
  private void finish(Shot x)throws Exception{
     long t=System.nanoTime();Header h=null;String what;File j=x.jpeg,from=new File(dir,"SIM.JPG");if(!s.simulated()||!from.exists())from=j;
     try{h=Header.build(front,from,front.length+A7,room);what=h.note;}
-    catch(IOException e){what="NO HEADER, the wrong white balance: "+Trace.why(e);}
+    catch(Exception e){what="NO HEADER, the wrong white balance: "+Trace.why(e);}
     RandomAccessFile f=new RandomAccessFile(x.file,"rw");
     try{
        if(h!=null&&h.more>0){f.seek(front.length+A7);f.write(h.tail,0,h.more);}
