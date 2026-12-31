@@ -729,7 +729,7 @@ final class Shooter {
     synchronized(access){
        if(cleaned)return;
        armed=false;
-       screen.closing();
+       try{screen.closing();}catch(Throwable t){log.mark("CLOSING the view "+Trace.why(t));}
        closeCamera();cleaned=true;
        log.mark("Camera closed");
        screen.closed(Shooter.this);
@@ -753,21 +753,28 @@ final class Shooter {
     }
     waiting=0;working=false;
  }
+ /** A step of closing failed. The next ones still have to give the camera back. What the failed one used may still be in use, so this process
+     keeps it and does not end by itself. */
+ private void broke(String step,Throwable t){releaseFailed=true;Leftover.hold(this);log.mark("CLOSING "+step+" failed "+Trace.why(t));}
  private void closeCamera(){
-    rescue();
+    try{rescue();}catch(Throwable t){waiting=0;working=false;broke("the photos",t);}
     // Every photo is handed to Sony and seen on the card before the camera is closed.
-    for(long end=now()+25000;!removed&&now()<end&&checkCard!=null&&look();){log.beat();SystemClock.sleep(100);}
-    if(raw!=null){raw.close();raw=null;PackedLut.spare=24000;}
-    if(pieces!=null)pieces.close();pieces=null;
+    try{for(long end=now()+25000;!removed&&now()<end&&checkCard!=null&&look();){log.beat();SystemClock.sleep(100);}}catch(Throwable t){broke("the check of the card",t);}
+    if(raw!=null)try{raw.close();}catch(Throwable t){broke("the RAW files",t);}
+    if(raw!=null)PackedLut.spare=24000;raw=null;
+    if(pieces!=null)try{pieces.close();}catch(Throwable t){broke("the image memory",t);}
+    pieces=null;
     h.removeCallbacks(timeout);h.removeCallbacks(cancel);cancel.run();
     if(focusing&&cam!=null)try{cam.cancelAutoFocus();focusing=false;}catch(Throwable t){log.line("AF release "+Trace.why(t));}
     if(registered)try{cls(SEQ).getMethod("setShutterSequenceCallback",cb).invoke(sequence,new Object[]{null});}catch(Throwable t){releaseFailed=true;log.line("Detach callback "+Trace.why(t));}
     registered=false;callback=null;
     if(shutterListener!=null&&ex!=null)try{cls(EX).getMethod("setShutterListener",cls(EX+"$ShutterListener")).invoke(ex,new Object[]{null});}catch(Throwable ignored){}
     shutterListener=null;
-    if(preview!=null)preview.close();preview=null;Debug.stopAllocCounting();
+    if(preview!=null)try{preview.close();}catch(Throwable t){broke("the live view",t);}
+    preview=null;Debug.stopAllocCounting();
     if(cam!=null)try{cam.stopPreview();}catch(Exception ignored){}
-    if(own!=null){own.restore();if(own.problem)screen.notice("CHECK YOUR WHITE BALANCE");}own=null;
+    if(own!=null)try{own.restore();if(own.problem)screen.notice("CHECK YOUR WHITE BALANCE");}catch(Throwable t){broke("your settings",t);}
+    own=null;
     if(sequence!=null){String s=new ExitLock().close(sequence);sequence=null;log.line(s);if(s.contains("failed"))releaseFailed=true;}
     if(ex!=null)try{call(ex,"release");}catch(Throwable t){releaseFailed=true;log.line("Camera release "+Trace.why(t));}
     ex=null;cam=null;if(events!=null)events.quit();events=null;
