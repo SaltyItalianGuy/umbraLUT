@@ -48,6 +48,11 @@ test('a stripe of another photo is worth a look',()=>assert.match(arw(b=>DATA.co
 test('rows that were never written',()=>assert.match(arw(b=>b.fill(0,FRONT.length+4000*W)).join(),/empty rows: 4000 to 4023/));
 test('a file that ends too soon',()=>assert.match(run('_DSC0004.ARW',Buffer.concat([front(),DATA.subarray(0,20000000)])).join(),/ERROR sensor data from/));
 test('the size of the small JPEG',()=>assert.match(arw(b=>{const e=b.readUInt32LE(tag(b,b.readUInt32LE(4),0x8769));b.writeUInt32LE(624,tag(b,e,0xa002));}).join(),/says it has 624x4000/));
+test('compared with an original',()=>{
+ const o=path.join(dir,'_DSC0009.ARW'),b=Buffer.concat([front(),DATA]);fs.writeFileSync(o,b);const first=check(o,true);assert.ok(!first.some(l=>l[0]!=='INFO'));
+ assert.ok(!check(o,first.info).some(l=>l[0]!=='INFO'));const raw=b.readUInt32LE(tag(b,b.readUInt32LE(4),0x14a));b.writeUInt16LE(12,tag(b,raw,258));fs.writeFileSync(o,b);
+ assert.match(check(o,first.info).join(';'),/ERROR,RAW tag 0x102 differs/);
+});
 test('a damaged preview',()=>assert.match(arw(b=>{const d=b.readUInt32LE(4),p=b.readUInt32LE(tag(b,d,0x201)),n=b.readUInt32LE(tag(b,d,0x202)),end=b.indexOf(Buffer.from([255,0xd9]),p);b.fill(0,p+end>>1,p+n);}).join(),/preview does not decode/));
 test('notes that are enciphered twice',()=>assert.match(arw(b=>{const e=b.readUInt32LE(tag(b,b.readUInt32LE(4),0x8769)),m=notes(b,e),p=b.readUInt32LE(tag(b,m,0x9408))+0x2b8;for(let i=p;i<p+2;i++)b[i]=b[i]*b[i]*b[i]%249;}).join(),/not enciphered once/));
 /** A DNG with the tags that Dng.java writes. */

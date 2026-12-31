@@ -151,7 +151,7 @@ function check(file,original){
   say('INFO',date+', '+(s<1?'1/'+Math.round(1/s):s)+' s, white balance '+info.balance+', '+b.length+' bytes');
   if(there&&n[0]===size){const z=stripes();say('INFO','all '+(dng?dngRows:arwRows)(b,at[0],z.line,say)+' decoded');const f=z.found();if(f.length)say('LOOK','rows that differ from those around them, damaged or a straight edge in the photo: '+rows(f));}
   info.kinds=[['IFD0',a0],['Exif',ex],['RAW',raw]];info.b=b;
-  if(original&&!dng)compare(original,info,say);
+  if(original&&original!==true&&!dng)compare(original,info,say);
  }catch(e){say('ERROR',e.message);}
  out.info=info;return out;
 }
@@ -159,17 +159,17 @@ function check(file,original){
 function compare(o,x,say){
  o.kinds.forEach(([name,a],i)=>{
   const c=x.kinds[i][1];for(const k in a){if(k==='next')continue;const s=name+' tag 0x'+(+k).toString(16);if(!c[k])say('LOOK',s+' is missing');else if(c[k].type!==a[k].type)say('ERROR',s+' has another type');
-   else if(name==='RAW'&&k!=='273'&&values(o.b,a[k]).join()!==values(x.b,c[k]).join())say('ERROR',s+' differs from the original');}});
+   else if(name==='RAW'&&k!=='273'&&values(o.b,a[k]).join()!==values(x.b,c[k]).join())say(+k<0x7000||+k===0x7010?'ERROR':'LOOK',s+' differs from the original');}});
 }
 function main(args){
  let original=null;const files=[];
  const add=(f,named)=>{if(fs.statSync(f).isDirectory())for(const n of fs.readdirSync(f).sort())add(path.join(f,n));else if(named||/\.(arw|dng)$/i.test(f)||/^R\d{7}\.TMP$/i.test(path.basename(f)))files.push(f);};
- let failed=0;const show=(f,r)=>{const bad=r.some(l=>l[0]==='ERROR');if(bad)failed++;console.log((bad?'DAMAGED ':'OK      ')+f);for(const l of r)console.log('   '+l[0].padEnd(6)+l[1]);};
- for(let i=0;i<args.length;i++)if(args[i]==='--original'){const f=args[++i];if(!f)break;const r=check(f,true);show(f+' (the original)',r);if(r.info&&r.info.kinds)original=r.info;}else add(args[i],true);
+ let failed=0;const show=(f,r)=>{const bad=r.some(l=>l[0]==='ERROR');console.log((bad?'DAMAGED ':'OK      ')+f);for(const l of r)console.log('   '+l[0].padEnd(6)+l[1]);return bad;};
+ for(let i=0;i<args.length;i++)if(args[i]==='--original'){const f=args[++i];if(!f)break;const r=check(f,true);if(show(f+' (the original)',r))console.log('   Errors in a file of the camera itself: then this tool is wrong about them, or it is no a7 file.');if(r.info&&r.info.kinds)original=r.info;}else add(args[i],true);
  if(!files.length&&!original){console.log('node rawcheck.js [--original PHOTO.ARW] files or folders');return 2;}
  for(const f of files){
   if(/\.tmp$/i.test(f)){failed++;console.log('LEFT    '+f+'\n   a RAW that never got its name, '+fs.statSync(f).size+' bytes');continue;}
-  show(f,check(f,original));
+  if(show(f,check(f,original)))failed++;
  }
  console.log(files.length+' files, '+failed+' with errors');return failed?1:0;
 }
