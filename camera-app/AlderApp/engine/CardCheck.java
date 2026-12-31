@@ -79,6 +79,8 @@ final class CardCheck {
     before.add(key);rawSize=-1;
     last="";size=0;reason="No new JPEG";
  }
+ /** The file that could not be confirmed is not looked at again, or every later photo would be compared with it. */
+ void skip(){if(last.length()>0)advance(last);}
  String verify(int width,int height)throws IOException{
     File file=scan(false);
     if(file==null)return null;

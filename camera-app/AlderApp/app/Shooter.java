@@ -687,7 +687,7 @@ final class Shooter {
  private void confirmed(Save s,boolean ok){
     RawOut r=raw;if(r!=null&&s.n>0)r.jpeg(s.n,ok?new File(checkCard.dcim,s.key):null);
     synchronized(saves){saves.remove(s);}
-    if(!ok){lost++;trouble=true;log.mark("NOT CONFIRMED "+s.what+" / "+checkCard.last+" "+checkCard.reason);screen.notice("NOT FOUND ON CARD: "+s.what.toUpperCase(java.util.Locale.US));}
+    if(!ok){lost++;trouble=true;log.mark("NOT CONFIRMED "+s.what+" / "+checkCard.last+" "+checkCard.reason);screen.notice("NOT FOUND ON CARD: "+s.what.toUpperCase(java.util.Locale.US));checkCard.skip();}
     tell();
  }
 
