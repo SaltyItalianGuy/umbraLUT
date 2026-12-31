@@ -184,13 +184,13 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
    }};
    if(h!=null)h.post(r);else r.run();
  }
- private static volatile Trace told;
+ private static volatile Trace newest;
  /** Writes into the log why the app crashed. Android then does what it always does. Once for each process. */
  private static void crashes(Trace log){
-   boolean first=told==null;told=log;if(!first)return;
+   boolean first=newest==null;newest=log;if(!first)return;
    final Thread.UncaughtExceptionHandler android=Thread.getDefaultUncaughtExceptionHandler();
    Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler(){public void uncaughtException(Thread t,Throwable e){
-     try{StringWriter w=new StringWriter();e.printStackTrace(new PrintWriter(w));told.mark("CRASH in "+t.getName()+"\r\n"+w);SystemClock.sleep(500);}catch(Throwable ignored){}
+     try{StringWriter w=new StringWriter();e.printStackTrace(new PrintWriter(w));newest.mark("CRASH in "+t.getName()+"\r\n"+w);SystemClock.sleep(500);}catch(Throwable ignored){}
      android.uncaughtException(t,e);
    }});
  }
@@ -399,7 +399,7 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
  };
  private static String shown(LookFile.White w){return w.kelvin>0?w.kelvin+" K":Labels.of(w.mode);}
  /** After a list was closed. Another way of shooting needs other memory, see Again. */
- private void planned(){
+ void planned(){
    store.edit().putBoolean("raw",plan.raw).putBoolean("rawlut",plan.lut).putBoolean("dng",dng).putBoolean("preview",preview).commit();
    Shooter s=shooter;
    if(s!=null&&s.raw!=null)s.raw.dng=dng;
