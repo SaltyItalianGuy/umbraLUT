@@ -89,6 +89,19 @@ public class AppTest {
     check(Arrays.equals(f,keep),"the pattern changed");
     Files.write(j.toPath(),small(f,new byte[notes.length],1,200000));boolean no=false;try{Header.build(f,j,end,room);}catch(IOException x){no=true;}check(no,"notes without a white balance accepted");
  }
+ /** The photo folder is only listed again when its names have changed. */
+ static void folder(File root)throws Exception{
+    final long[] names={1};final int[] lists={0};byte[] jpg={-1,-40,-1,-64,0,8,8,0,16,0,16,1,-1,-38,0,2,5,5,-1,-39};File dir=new File(root,"DCIM/102TESTS");dir.mkdir();
+    CardCheck c=new CardCheck(root){long names(File d){return names[0];}File scan(boolean first)throws IOException{lists[0]++;return super.scan(first);}};lists[0]=0;
+    for(int i=0;i<10;i++)check(c.verify(16,16)==null,"nothing new");check(lists[0]==1,"listed times="+lists[0]);
+    Files.write(new File(dir,"_DSC0004.JPG").toPath(),jpg);Files.write(new File(dir,"_DSC0005.JPG").toPath(),jpg);names[0]=2;
+    check(c.verify(16,16)==null&&"102TESTS/_DSC0004.JPG".equals(c.verify(16,16))&&lists[0]==2,"new JPEG");
+    c.advance("102TESTS/_DSC0004.JPG");check(c.verify(16,16)==null&&"102TESTS/_DSC0005.JPG".equals(c.verify(16,16))&&lists[0]==3,"the one behind it");
+    c.advance("102TESTS/_DSC0005.JPG");check(c.verify(16,16)==null,"both confirmed");
+    // The number stays, as when Sony begins a new folder.
+    File next=new File(root,"DCIM/103TESTS");next.mkdir();Files.write(new File(next,"_DSC0001.JPG").toPath(),jpg);Thread.sleep(600);
+    check(c.verify(16,16)==null&&"103TESTS/_DSC0001.JPG".equals(c.verify(16,16)),"new folder");
+ }
  public static void main(String[] a)throws Exception{
     String on="/android/system/etc/memmap/libILDCSC_MUSASHI8Gb24m_PictureEffectPlus_00_02.so",dl=new File("../CalProbe/lib/armeabi").getAbsolutePath();
     check(Modes.layout(on,dl).endsWith(Modes.LAYOUT),"layout");
@@ -114,7 +127,9 @@ public class AppTest {
     c.advance("101TESTS/_DSC0003.JPG");check(c.verify(16,16)==null&&c.raw("101TESTS/_DSC0003.JPG")==null,"nothing left");
     Shooter.Plan one=new Shooter.Plan(),two=one.copy();two.lut=true;check(one.same(two),"RAW-LUT counts only with RAW");
     one.raw=two.raw=true;check(!one.same(two)&&About.of(one)==About.BOTH&&About.of(two)==About.LUT,"plan with RAW");
-    fronts(root);
+    fronts(root);folder(root);
+    // A DNG needs its ring beside the small picture in 850 rows of 12000 bytes, the third size in PackedLut.USE.
+    check(850*12000>=RawLook.EVEN+Pieces.SMALL,"no room for a DNG");
     looks(root);
     samples(root);
     System.out.println("PASS layout, looks, samples, photos on the card");

@@ -15,6 +15,8 @@ class PackedLut extends FastLut {
  static native int begin(String path);
  static native int add(int file,ByteBuffer from,int at,int bytes);
  static native int end(int file);
+ /** One number for all names in a folder. The same names always give the same one. */
+ static native long names(String folder);
  static native ByteBuffer wrap(long p,int bytes);
  static native int cores(int mask);
  /** The core this thread is on right now, or -1. */

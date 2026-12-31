@@ -4,7 +4,7 @@ package cam.alder.intercept;
 import java.io.*;
 import java.util.*;
 
-final class CardCheck {
+class CardCheck {
  final File dcim;
  final HashSet<String> before=new HashSet<String>();
  String last="",reason="No new JPEG";
@@ -66,6 +66,15 @@ final class CardCheck {
     }
     return found;
  }
+ private File watched,oldest;private long listed=-1,listedAt;
+ long names(File dir){try{return PackedLut.names(dir.getPath());}catch(LinkageError onlyOnThePc){return -1;}}
+ /** The oldest new JPEG. RAW-LUT asks every 15 ms, and every list of a full folder made thousands of strings for Java to clean up. So it is
+     only made again when the names in the photo folder have changed, and twice a second in case a new folder came. */
+ private File oldest()throws IOException{
+    if(watched==null)watched=folder();long n=watched==null?-1:names(watched),t=System.nanoTime();
+    if(n==-1||n!=listed||t-listedAt>500000000L){oldest=scan(false);listed=n;listedAt=t;}
+    return oldest;
+ }
  private volatile File latest;
  /** The folder Sony puts photos in, as far as it is known. null on a card without photos. */
  File folder()throws IOException{
@@ -76,11 +85,11 @@ final class CardCheck {
  }
  void advance(String key){
     latest=new File(dcim,key).getParentFile();
-    before.add(key);rawSize=-1;
+    before.add(key);rawSize=-1;watched=null;listed=-1;
     last="";size=0;reason="No new JPEG";
  }
  String verify(int width,int height)throws IOException{
-    File file=scan(false);
+    File file=oldest();
     if(file==null)return null;
     String key=file.getParentFile().getName()+"/"+file.getName();
     if(!key.equals(last)||size!=file.length()||size==0){
