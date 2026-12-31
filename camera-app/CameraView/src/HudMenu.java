@@ -32,7 +32,7 @@ public final class HudMenu extends View {
    /** Null while it is being made. */
    Bitmap picture(int row);
    void pick(int row);
-   /** The row in use, marked at the edge. */
+   /** The row in use, marked at the edge, or -1. */
    int used();
    /** Why there is no picture and the row cannot be taken, or null. */
    String why(int row);
@@ -128,7 +128,7 @@ public final class HudMenu extends View {
    float k=getWidth()/640f,high=getHeight()/k;
    c.drawColor(0xff000000);c.scale(k,k);
    names(c);rest(c,high);
-   int at=row==NAMES?r.used():row;if(at<0||at>=r.count())return;
+   int at=row==NAMES?Math.max(0,r.used()):row;if(at>=r.count())return;
    put(c,r.before(),0,"Before");String no=r.why(at),by=r.credit(at);
    if(no==null){put(c,r.picture(at),high-PICTURE_H,"After");if(by!=null){p.setTextSize(12);edged(c,cut(by,PICTURE_W-80),WIDE+70,high-10,12);}}
    else{box(c,WIDE,high-PICTURE_H,640,high,0xff181818);text(c,p,"Cannot be used",WIDE+20,high-PICTURE_H+36,20,WHITE);lines(c,p,new String[]{no},0,WIDE+20,620,high-PICTURE_H+64);}

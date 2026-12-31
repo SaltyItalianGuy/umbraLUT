@@ -441,7 +441,7 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
    public String credit(int row){Looks.Look l=look(row);return l==null||l.file.credit.length()==0?null:l.file.credit;}
    public Bitmap before(){return samples.before();}
    public Bitmap picture(int row){Looks.Look l=look(row);return l==null?null:samples.of(l);}
-   public int used(){return Math.max(0,looks.all.indexOf(looks.now));}
+   public int used(){return looks.all.indexOf(looks.now);}
    /** The table for the photos is read when the choice settles. */
    public void pick(int row){
      Looks.Look l=look(row);
