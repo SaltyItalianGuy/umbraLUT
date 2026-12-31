@@ -18,9 +18,26 @@ final class RawLook {
  /** The table that is loaded. */
  private LookFile.White now;private LookFile from;
  RawLook(Trace log)throws IOException{
-    this.log=log;seven=PackedLut.armv7();
-    map=PackedLut.reserve(size());if(map==0)throw new IOException("No memory for the RAW look");
+    this.log=log;map=PackedLut.reserve(size());if(map==0)throw new IOException("No memory for the RAW look");seven=agree(map,log);
  }
+ /** The fast code must give the same bytes as the plain code before it is trusted, as in Direct.fast(). Once, before the camera opens.
+     map: may be overwritten, no table is loaded yet. */
+ private static Boolean agreed;
+ private static synchronized boolean agree(long map,Trace log){
+    if(agreed!=null)return agreed;
+    boolean ok=false;long t=System.nanoTime();
+    if(PackedLut.armv7()){
+       final int rows=8,n=rows*Dng.W,m=rows*Dng.ROW;Random r=new Random(5);byte[] part=new byte[65536],a=new byte[n];r.nextBytes(part);r.nextBytes(a);
+       ByteBuffer b=PackedLut.wrap(map,32*part.length);for(int i=0;i<32;i++){int k=2044*i;b.put(part,k,part.length-k);b.put(part,0,k);}
+       short[] at=new short[256];for(int i=0;i<64;i++)at[i]=at[192+i]=(short)(32*i);for(int i=0;i<128;i++)at[64+i]=(short)(16*i);
+       // The largest and the smallest value of a block never have the same place in a real photo.
+       for(int i=0;i<n;i+=16)if(((a[i+2]&255)>>6|(a[i+3]&3)<<2)==(a[i+3]>>2&15))a[i+3]^=4;
+       ByteBuffer x=ByteBuffer.allocateDirect(n),y=ByteBuffer.allocateDirect(n),u=ByteBuffer.allocateDirect(m),v=ByteBuffer.allocateDirect(m);x.put(a);y.put(a);
+       ok=lists(map,at)&&pack(map,x,0,0,rows,u,0,false)&&pack(map,y,0,0,rows,v,0,true)&&same(u,v)&&run(map,x,0,0,rows,false)&&run(map,y,0,0,rows,true)&&same(x,y);
+    }
+    log.mark("RAW look "+(ok?"ARMv7 code agrees":"plain code")+" ms="+(System.nanoTime()-t)/1000000);agreed=ok;return ok;
+ }
+ private static boolean same(ByteBuffer x,ByteBuffer y){byte[] a=new byte[x.capacity()],b=new byte[a.length];x.clear();y.clear();x.get(a);y.get(b);return Arrays.equals(a,b);}
  boolean has(LookFile f,LookFile.White w){return now==w&&from==f;}
  /** Loads the finished table, unless it is there already. Returns the time in ms. */
  long load(LookFile f,LookFile.White w)throws IOException{
