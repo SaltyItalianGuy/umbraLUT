@@ -175,7 +175,8 @@ class PackedLut extends FastLut {
     try{
        long start=System.nanoTime();
        for(int top=0;top<H;top+=strip){
-          require(!stop(ui),"Cancelled before save");
+          // Only before the first strip: after it, the photo would be saved with the look on its upper part.
+          require(top>0||!stop(ui),"Cancelled before save");
           int rows=Math.min(strip,H-top);
           move(true,top,rows);
           flow(top,rows,slice,SLOTS,pool,true);

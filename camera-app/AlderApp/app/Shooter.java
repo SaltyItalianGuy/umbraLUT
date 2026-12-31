@@ -765,6 +765,8 @@ final class Shooter {
  }};
  /** Until when a photo that was asked for can still come, its exposure included. 0: the camera refused it. */
  private long due(){return status>0?0:requested+3000+watch.extra;}
+ /** How long that may still be, in ms. 0 when none was asked for. */
+ int flight(){return flying?(int)Math.max(0,due()-now()):0;}
  /** Everything still held when the camera has to close early. Nothing Sony was promised is left out if it can be saved. */
  private void rescue(){
     h.removeCallbacks(pump);h.removeCallbacks(rawSaved);

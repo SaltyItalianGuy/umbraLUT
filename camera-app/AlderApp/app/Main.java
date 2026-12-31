@@ -348,8 +348,8 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
    boolean ours=exiting;long t=SystemClock.elapsedRealtime();
    if(!ours)log.mark("PAUSE by the camera, not by the user");
    close();
-   // Photos that wait are still saved, 3 to 4 s each on the a7 at worst.
-   Shooter k=shooter;RawOut r=k==null?null:k.raw;int wait=4000+(k==null?0:Math.min(4,k.waiting)*3000)+(r==null?0:(r.look!=null?Math.min(4,r.left())*4000:Math.min(2,r.left())*3000));
+   // Photos that wait are still saved, 3 to 4 s each on the a7 at worst. One that is being exposed comes first.
+   Shooter k=shooter;RawOut r=k==null?null:k.raw;int wait=4000+(k==null?0:k.flight()+Math.min(4,k.waiting)*3000)+(r==null?0:(r.look!=null?Math.min(4,r.left())*4000:Math.min(2,r.left())*3000));
    try{boolean done=shut.await(wait,java.util.concurrent.TimeUnit.MILLISECONDS);if(!ours&&!done)log.mark("PAUSE goes on before the camera is closed");}catch(InterruptedException ignored){}
    if(!ours)android.util.Log.i("ALDER","pause waited ms="+(SystemClock.elapsedRealtime()-t));
    unplace();

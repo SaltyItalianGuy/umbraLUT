@@ -44,15 +44,7 @@ class CardCheck {
     if(!dcim.getCanonicalFile().getParentFile().equals(root.getCanonicalFile()))throw new IOException("Unexpected DCIM path");
     scan(true);
  }
- /** The name after the last photo in Sony's count, or null. */
- private String next;
- private static String after(String key){
-    int e=key.lastIndexOf('.');if(e<4||!key.substring(e-4,e).matches("[0-9]{4}"))return null;
-    int n=Integer.parseInt(key.substring(e-4,e))+1;return n>9999?null:key.substring(0,e-4)+String.format(Locale.US,"%04d",n)+key.substring(e);
- }
- /** The oldest new photo. The folders are only listed when the next one in the count is not there. */
  File scan(boolean first)throws IOException{
-    if(!first&&next!=null&&!before.contains(next)){File f=new File(dcim,next);if(f.isFile())return f;}
     File[] folders=dcim.listFiles();
     if(folders==null)throw new IOException("Cannot list DCIM");
     File found=null;
