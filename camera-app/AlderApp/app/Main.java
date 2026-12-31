@@ -359,12 +359,16 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
  private static String shown(LookFile.White w){return w.kelvin>0?w.kelvin+" K":Labels.of(w.mode);}
  /** After a list was closed. Another way of shooting needs other memory, see Again. */
  private void planned(){
-   store.edit().putBoolean("raw",plan.raw).putBoolean("rawlut",plan.lut).putBoolean("dng",dng).putBoolean("preview",preview).commit();
-   Shooter s=shooter;
+   Shooter s=shooter;boolean anew=s!=null&&!switching&&!quit&&!exiting&&!s.plan.same(plan);
+   // Closing a list may be the first part of a press, so only a new start waits: the other process reads the file.
+   if(anew||store.getBoolean("raw",false)!=plan.raw||store.getBoolean("rawlut",false)!=plan.lut||store.getBoolean("dng",false)!=dng||store.getBoolean("preview",true)!=preview){
+     SharedPreferences.Editor e=store.edit().putBoolean("raw",plan.raw).putBoolean("rawlut",plan.lut).putBoolean("dng",dng).putBoolean("preview",preview);
+     if(anew)e.commit();else e.apply();
+   }
    if(s!=null&&s.raw!=null)s.raw.dng=dng;
    // The white balance is asked for again each time RAW-LUT is switched on.
    if(s!=null&&plan.raw&&plan.lut&&!(s.plan.raw&&s.plan.lut)&&!chosen)rawWhite("");
-   if(s!=null&&!switching&&!quit&&!exiting&&!s.plan.same(plan)){log.line("PLAN changes to "+plan+", the app starts anew");switching=true;leave();}
+   if(anew){log.line("PLAN changes to "+plan+", the app starts anew");switching=true;leave();}
  }
  /** The app closes only to open again with another way of shooting. */
  private volatile boolean switching;
