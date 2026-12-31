@@ -9,5 +9,5 @@ $c='cc','-target','x86_64-windows-gnu','-std=gnu99','-O2'
 & $Zig @c rawtest.c -o build\pc\rawtest.exe;Confirm-Tool
 & .\build\pc\rawtest.exe;Confirm-Tool
 & $Zig @c -shared "-I$Jdk\include" "-I$Jdk\include\win32" bench.c bench7.c raw7.c -o build\pc\umbraprobe.dll;Confirm-Tool
-& "$Jdk\bin\javac.exe" -encoding ASCII -d build\pc "$probe\src\Bench.java" "$probe\host\BenchTest.java";Confirm-Tool
-& "$Jdk\bin\java.exe" "-Djava.library.path=build\pc" -cp build\pc cam.umbra.probe.BenchTest;Confirm-Tool
+& "$Jdk\bin\javac.exe" -encoding ASCII -d build\pc "$probe\src\Bench.java" "BenchTest.java";Confirm-Tool
+& "$Jdk\bin\java.exe" "-Djava.library.path=build\pc" -cp build\pc cam.alder.intercept.BenchTest;Confirm-Tool

@@ -1,5 +1,5 @@
 // umbraLUT. Copyright (C) 2026 SaltyItalianGuy. GPL-3.0-only, with the additional terms in NOTICE.md.
-package cam.umbra.probe;
+package cam.alder.intercept;
 
 /** Runs the benchmark library on the PC, where C stands in for the ARM instructions: every way must give the bytes of the app's loop, and
     every wrong range must be refused. Says nothing about speed, and the ARM instructions themselves are only checked on the camera. */
