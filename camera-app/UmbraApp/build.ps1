@@ -1,6 +1,6 @@
 # umbraLUT. Copyright (C) 2026 SaltyItalianGuy. GPL-3.0-only, with the additional terms in NOTICE.md.
 # Builds the camera app. docs/BUILDING.md says what has to be there first.
-# -Test makes the same app under its own name, Umbra Test, so that it can sit beside a released one. It brings two looks along, see test/Builtin.java.
+# -Test makes the same app under its own name, Umbra Test, so that it can sit beside a released one. It brings a look along, see test/Builtin.java.
 param([switch]$Simulation,[switch]$Test,[string]$Keystore="$HOME/.android/debug.keystore",[string]$Alias='androiddebugkey',[string]$Password='android',[string]$Sdk="$env:LOCALAPPDATA/Android/Sdk")
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
@@ -36,7 +36,7 @@ if(!$Simulation){
  Confirm-Tool
 }
 if($Test -or $Simulation){
- & node test/looks.js "$dir/assets/looks" GOLD55 GOLD200
+ & node test/looks.js "$dir/assets/looks" GOLD55
  Confirm-Tool
  & javac -encoding ASCII -Xlint:-options -cp "$dir/classes;$api" -d build/host test/host/BuiltinTest.java
  Confirm-Tool
