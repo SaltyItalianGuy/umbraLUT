@@ -48,9 +48,26 @@ It is signed with Android's usual debug key. `-Keystore`, `-Alias` and `-Passwor
 
 | Command | What it does |
 |---|---|
-| `./camera-app/UmbraApp/host/harness/harness.ps1` | Runs the real shooting and saving code on the PC, with failures at every step. Needs only a JDK |
 | `python camera-app/UmbraApp/host/sim.py adb.exe --apk Umbra.apk --looks camera-app/UmbraApp/host/looks` | Presses the button in the emulator and compares the photos, the RAW files and the log with what should be there |
 | `./camera-app/Probe/native/test.ps1 -Zig folder -Jdk folder` | Compares every way of writing the fast loops with the plain one. Run it after a change in `CalProbe` |
+
+### Many runs with failures
+
+```powershell
+./camera-app/UmbraApp/host/harness/harness.ps1 -Seeds 60
+```
+
+This runs the real code for shooting and saving on the PC, without a camera or emulator, against the pretend camera in `mock`. Each run takes about half a minute. The seed decides the mode, the number of photos, what fails and when the app is closed. Then fixed rules are checked, such as the order of the saves, one free area during a save, the right look once on every row, the RAW data, and memory given back. It needs only the JDK, Python and Node.js.
+
+| Parameter | What it does |
+|---|---|
+| `-Repo folder` | Tests the app in another copy of the project |
+| `-Seeds 60 -From 1` | How many seeds and the first one. From 1 on, the known dangers run first |
+| `-Jobs 2` | Runs at the same time, about 400 MB each |
+| `-Seed 17` | One seed again. The log and the card stay in `camera-app/UmbraApp/build/harness/runs/one` |
+| `-With 'photos=2 fault=save+fails:1'` | Changes that one run. `HostRun.java` has the names |
+
+A seed repeats the plan of a run, not the exact timing. The menu, the screen, colours and real speed are not in it, and a run without a broken rule does not prove that a camera won't freeze.
 
 ### Umbra Probe
 
