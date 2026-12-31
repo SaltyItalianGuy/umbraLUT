@@ -348,9 +348,10 @@ final class Five implements Order {
  }
 
  // Closing.
+ public Thread[] threads(){return new Thread[]{shrinker,grower,saver};}
  /** Everything that still waits is developed and saved in full, one after the other. The small pictures are the last resort. */
  public void rescue(){
-    for(Thread t:new Thread[]{shrinker,grower,saver})if(t!=null)try{t.join();}catch(InterruptedException e){Thread.currentThread().interrupt();}
+    for(Thread t:threads())if(t!=null)try{t.join();}catch(InterruptedException e){Thread.currentThread().interrupt();}
     // After an error there is time to read out what lies ready. When the camera closes the app, the photos come first.
     hush(false);if(raw!=null)raw.stop(s.stopped?0:12000);
     if(s.flyingRaw!=null){Photo p=new Photo();p.n=s.shots;p.look=s.flyingLook;all.add(p);last=s.flyingRaw;inside=p;s.flyingRaw=null;if(raw!=null)s.noRaw(p.n);}

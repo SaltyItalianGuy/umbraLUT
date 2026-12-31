@@ -11,8 +11,9 @@ final class Leftover {
  static int rows(boolean raw,boolean lut){return !raw?1500:lut?850:750;}
  private static final ArrayList<Object> held=new ArrayList<Object>();
  /** Threads that still ran when everything was given back. They may be writing a photo, so nothing they use is given back and the process
-     does not end before them. The same for a camera that is still being opened. Anything else counts as never finished. */
- static synchronized void hold(Object... o){held.addAll(Arrays.asList(o));}
+     does not end before them. The same for a camera that is still being opened. null: a thread that was never made. Anything else counts as
+     never finished. */
+ static synchronized void hold(Object... o){for(Object x:o)if(x!=null)held.add(x);}
  static synchronized boolean busy(){
     for(Object o:held)if(!(o instanceof Thread?!((Thread)o).isAlive():o instanceof ExecutorService?((ExecutorService)o).isTerminated():o instanceof Future&&((Future<?>)o).isDone()))return true;
     return false;
@@ -23,7 +24,10 @@ final class Leftover {
  static final int STAY=0,WAIT=1,END=2;
  /** screens: those that are not gone or have not finished closing. busy: something of this process still runs that must not be cut off. */
  static int verdict(int screens,boolean ends,boolean busy){return screens>0||!ends?STAY:busy?WAIT:END;}
- /** For the log: every process of the app and its memory. More than one, long after a start, is one too many. */
+ /** The work memory for photos may be given back. Not when another screen of this process is there: it found that memory and uses it. hung: this
+     screen does not count any more, so one that does is another. */
+ static boolean frees(boolean ends,int screens,boolean hung){return ends&&screens<2&&!hung;}
+ /** For the log, on closing: every process of the app and its memory. More than one is one too many. */
  static String census(File proc,String app){
     StringBuilder b=new StringBuilder();String[] all=proc.list();
     if(all!=null)for(String n:all)if(n.length()>0&&Character.isDigit(n.charAt(0)))try{

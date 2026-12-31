@@ -21,4 +21,6 @@ interface Order {
  void step()throws Exception;
  /** Closing: everything that still waits. */
  void rescue();
+ /** Its threads that work beside the camera's, or null in their place. They may still run when closing went wrong. */
+ Thread[] threads();
 }

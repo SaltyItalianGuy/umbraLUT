@@ -327,14 +327,19 @@ final class RawOut {
  }
  /** After the last save. Waits for the files, then gives the memory back. */
  void close(){
-    stop(0);
-    if(writer!=null)try{
-       for(int i=0;i<250&&writer.isAlive()&&left()>0&&!s.removed;i++){log.beat();writer.join(100);}
-       over=true;writer.join(8000);
-       if(writer.isAlive()||reader.isAlive()){Leftover.hold(reader,writer);log.mark("RAW threads still busy, their memory is kept");return;}
-    }catch(InterruptedException e){Leftover.hold(reader,writer);Thread.currentThread().interrupt();return;}
-    // A write that still hangs must not make the watch of the next opening close the app.
-    finally{cardAt=0;}
+    boolean idle=false;
+    try{
+       stop(0);
+       if(writer!=null){
+          for(int i=0;i<250&&writer.isAlive()&&left()>0&&!s.removed;i++){log.beat();writer.join(100);}
+          over=true;writer.join(8000);
+          if(writer.isAlive()||reader.isAlive()){log.mark("RAW threads still busy, their memory is kept");return;}
+       }
+       idle=true;
+    }catch(InterruptedException e){Thread.currentThread().interrupt();return;}
+    // over: the writing thread then ends by itself, after the file it is at. A write that still hangs must not make the watch of the next
+    // opening close the app.
+    finally{cardAt=0;if(!idle){over=true;Leftover.hold(reader,writer);}}
     synchronized(shots){for(Shot x:shots)log.mark("RAW LOST "+x.n+(x.file==null?"":" stays as "+x.file.getName()));}
     if(memory!=0)PackedLut.drop(memory);memory=0;all=data=null;if(look!=null)look.close();
  }

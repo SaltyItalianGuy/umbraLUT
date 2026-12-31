@@ -139,7 +139,7 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
    if(exiting)return;
    if(!looks.ready){lost=true;Shooter s=shooter;if(s!=null)s.unusable();return;}
    changed();Shooter x=shooter;if(x!=null)x.nudge();
-   told();log.line("PROCESSES"+Leftover.census(new File("/proc"),getPackageName()));
+   told();
    if(!setup.open()){
      if(looks.all.isEmpty())notice("NO LOOKS ON THE CARD. CONNECT THE CAMERA TO UMBRA LAB.");
      else if(!looks.broken.isEmpty())notice(looks.broken.size()==1?looks.broken.get(0)[0]+" CANNOT BE USED, SEE LOOKS":looks.broken.size()+" LOOKS CANNOT BE USED, SEE LOOKS");
@@ -303,10 +303,12 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
      ui.postDelayed(hangs,20000);
      try{
        try{loader.join(5000);}catch(InterruptedException ignored){}
-       boolean ends=ends();log.line("PROCESS made for "+made+(ends?" ends":" stays")+" after closing");
+       // Not at the start, which belongs to the first photo. One that was left behind is still there now, one that was just ending is not.
+       boolean ends=ends();log.line("PROCESS made for "+made+(ends?" ends":" stays")+" after closing, PROCESSES"+Leftover.census(new File("/proc"),getPackageName()));
        stuck.end();looks.close();log.close(getFilesDir());
-       // Before the other process starts, which needs it for its own photos.
-       if(ends)PackedLut.release();
+       // Before the other process starts, which needs it for its own photos. ready() has the same lock, so a new screen of this process that is
+       // not counted yet finds nothing and takes its own.
+       synchronized(PackedLut.class){if(Leftover.frees(ends,screens,hung))PackedLut.release();}
      }finally{shut.countDown();}
      runOnUiThread(new Runnable(){public void run(){
        ui.removeCallbacks(hangs);ended=true;Shooter s=shooter;
@@ -320,9 +322,9 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
    }});
  }
  /** Screens of this process that are not gone or have not finished closing, and the way of shooting its memory was taken for. A new screen
-     can start before the old one is gone. On the screen's thread. */
- private static int screens;private static volatile String made;
- private boolean destroyed,ended,counted,hung;
+     can start before the old one is gone. Changed on the screen's thread only. */
+ private static volatile int screens;private static volatile String made;
+ private boolean destroyed,ended,counted;private volatile boolean hung;
  /** Closing got stuck after the camera was given back. The spare log stays, and the next start saves it as a LOST file. */
  private final Runnable hangs=new Runnable(){public void run(){hung=ended=true;finish();gone();}};
  /** True for the process that is only for one session, see Again. */
@@ -410,7 +412,8 @@ public class Main extends Activity implements SurfaceHolder.Callback,ViewKeys.Ap
    if(s!=null&&s.raw!=null)s.raw.dng=dng;
    // The white balance is asked for again each time RAW-LUT is switched on.
    if(s!=null&&plan.raw&&plan.lut&&!(s.plan.raw&&s.plan.lut)&&!chosen)rawWhite("");
-   if(anew){log.line("PLAN changes to "+plan+", the app starts anew");switching=true;leave();}
+   // After an error the list closes by itself. The message stays then, and Centre starts the other process, see dispatchKeyEvent().
+   if(anew){log.line("PLAN changes to "+plan+", the app starts anew");switching=true;if(!s.failed)leave();}
  }
  /** The app closes only to open again with another way of shooting. */
  private volatile boolean switching;

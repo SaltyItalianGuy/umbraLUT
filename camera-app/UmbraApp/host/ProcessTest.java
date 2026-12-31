@@ -35,6 +35,18 @@ public class ProcessTest {
        });
        check(r.size()==left[i]&&(r.isEmpty()||r.get(0)[0].equals("DriveMode"))&&is.get("SelfTimer").equals(10)&&is.get("DriveMode").equals(left[i]==0?"burst":"single"),"settings put back, refused "+refuses[i]+" times");
     }
+    // At the next start: drive mode, self-timer and HDR of the camera, null for not known, and what of the note still goes back.
+    Object[][] starts={{"single",0,"off","DriveMode HDRMode "},{"bracket",0,"off","HDRMode "},{"single",10,"off","HDRMode "},{"single",0,"auto","DriveMode "},{null,null,null,"DriveMode HDRMode "}};
+    for(final Object[] x:starts){
+       java.util.List<Object[]> all=new java.util.ArrayList<Object[]>();all.add(new Object[]{"DriveMode",String.class,"burst"});all.add(new Object[]{"HDRMode",String.class,"on"});
+       OwnSettings.since(all,new OwnSettings.Door(){
+          public void set(Object[] b){check(false,"only a look");}
+          public Object get(String n)throws Exception{Object o=x[n.equals("DriveMode")?0:n.equals("SelfTimer")?1:2];if(o==null)throw new Exception("not known");return o;}
+          public void told(String s){}
+       });
+       String s="";for(Object[] b:all)s+=b[0]+" ";
+       check(s.equals(x[3]),"what the user has set since stays, with "+x[0]+" "+x[1]+" "+x[2]+": "+s);
+    }
  }
  private static void leftover(File root)throws Exception{
     check(Leftover.rows(false,false)==1500&&Leftover.rows(false,true)==1500&&Leftover.rows(true,false)==750&&Leftover.rows(true,true)==850,"rows");
@@ -42,6 +54,10 @@ public class ProcessTest {
     check(Leftover.ends(true,false,false,"RAW-LUT","RAW-LUT"),"the second process stays");
     check(Leftover.ends(false,true,false,"JPEG","JPEG")&&Leftover.ends(false,false,true,"JPEG","JPEG")&&Leftover.ends(false,false,false,"JPEG","RAW-LUT"),"switched, failed or other mode");
     check(Leftover.verdict(0,true,false)==Leftover.END&&Leftover.verdict(0,true,true)==Leftover.WAIT&&Leftover.verdict(1,true,false)==Leftover.STAY&&Leftover.verdict(0,false,false)==Leftover.STAY,"verdict");
+    check(Leftover.frees(true,1,false)&&!Leftover.frees(false,1,false),"the work memory goes back with the last screen");
+    check(!Leftover.frees(true,2,false)&&!Leftover.frees(true,1,true),"the work memory of another screen");
+    // Closing failed before some threads were ever made.
+    Leftover.hold(null,new Thread());check(!Leftover.busy(),"a thread that does not run keeps the process");
     // A RAW that is still being written when the app has closed.
     final CountDownLatch card=new CountDownLatch(1);Thread writer=new Thread(){public void run(){try{card.await();}catch(InterruptedException e){}}};writer.start();
     ExecutorService pool=Executors.newSingleThreadExecutor();

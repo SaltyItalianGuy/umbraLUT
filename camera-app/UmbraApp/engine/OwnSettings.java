@@ -16,7 +16,7 @@ final class OwnSettings {
  private final ArrayList<Object[]> back=new ArrayList<Object[]>();
  OwnSettings(Object ex,Camera camera,Trace log){this.ex=ex;this.camera=camera;this.log=log;}
  private Object mod(Camera.Parameters p)throws Exception{return ex.getClass().getMethod("createParametersModifier",Camera.Parameters.class).invoke(ex,p);}
- private Object get(String name)throws Exception{return Shooter.call(mod(camera.getParameters()),"get"+name);}
+ private Object get(String name)throws Exception{return Shooter.call(now!=null?now:mod(camera.getParameters()),"get"+name);}
  private void set(String name,Class<?> type,Object v)throws Exception{
     Camera.Parameters p=(Camera.Parameters)Shooter.call(ex,"createEmptyParameters");
     Object m=mod(p);m.getClass().getMethod("set"+name,type).invoke(m,v);
@@ -33,18 +33,18 @@ final class OwnSettings {
     try{s.append(" SceneMode=").append(p.getSceneMode());}catch(Throwable e){s.append(" SceneMode=?");}
     return s.toString();
  }
- /** One answer for all of single(). */
+ /** One answer for all of single(), and for a look at what an earlier run left. */
  private Object now;
+ private void ask(){try{now=mod(camera.getParameters());}catch(Throwable e){now=null;}}
  /** Before the camera is asked for photos. */
- void single(){
-    try{now=mod(camera.getParameters());}catch(Throwable e){now=null;}
-    want("DriveMode",String.class,"single");want("SelfTimer",Integer.TYPE,0);now=null;
- }
+ void single(){ask();want("DriveMode",String.class);want("SelfTimer",Integer.TYPE);now=null;}
  /** After a refusal. True when something was changed, so that asking again makes sense. */
- boolean plain(){return want("HDRMode",String.class,"off")|want("MultiShootNRMode",Boolean.TYPE,false);}
- private boolean want(String name,Class<?> type,Object v){
+ boolean plain(){return want("HDRMode",String.class)|want("MultiShootNRMode",Boolean.TYPE);}
+ /** What the app needs while it is open. */
+ private static Object ours(String name){return name.equals("DriveMode")?"single":name.equals("SelfTimer")?(Object)0:name.equals("HDRMode")?"off":(Object)false;}
+ private boolean want(String name,Class<?> type){
     try{
-       Object old=now!=null?Shooter.call(now,"get"+name):get(name);
+       Object old=get(name),v=ours(name);
        if(old==null||old.equals(v))return false;
        back.add(0,new Object[]{name,type,old});note();
        set(name,type,v);
@@ -93,7 +93,7 @@ final class OwnSettings {
     if(o!=null){
        log.mark("OWN left behind: "+o);
        try{for(String x:o.split(";")){String[] a=x.split(",",3);back.add(a[1].equals("S")?new Object[]{a[0],String.class,a[2]}:a[1].equals("I")?new Object[]{a[0],Integer.TYPE,Integer.valueOf(a[2])}:new Object[]{a[0],Boolean.TYPE,Boolean.valueOf(a[2])});}}catch(RuntimeException e){log.mark("OWN "+Trace.why(e));}
-       others();
+       ask();since(back,door);now=null;others();
        // Once is enough here too, see below.
        if(!back.isEmpty()){back.clear();note();}
     }
@@ -114,6 +114,16 @@ final class OwnSettings {
  }
  /** The camera, or a pretend one in the tests. */
  interface Door{void set(Object[] b)throws Exception;Object get(String name)throws Exception;void told(String s);}
+ /** Takes out what the user has set anew since the last run: only what is still as the app had set it goes back. Sony's menu has drive mode
+     and self-timer as one choice, so a new one of either counts for both. */
+ static void since(List<Object[]> all,Door d){
+    for(Iterator<Object[]> l=all.iterator();l.hasNext();){
+       String name=(String)l.next()[0];
+       for(String n:name.equals("DriveMode")||name.equals("SelfTimer")?new String[]{"DriveMode","SelfTimer"}:new String[]{name})
+          try{Object is=d.get(n);if(is!=null&&!is.equals(ours(n))){d.told("OWN "+n+" is "+is+" by now, so "+name+" is left alone");l.remove();break;}}
+          catch(Throwable e){d.told("OWN "+n+" not known "+Trace.why(e));}
+    }
+ }
  /** Puts settings back, in this order, and once more what the camera did not take. Returns what is still different then. */
  static ArrayList<Object[]> back(List<Object[]> all,Door d){
     ArrayList<Object[]> left=new ArrayList<Object[]>(all);
@@ -129,13 +139,14 @@ final class OwnSettings {
  }
  /** The drive mode, the self-timer or what plain() changed is not as the user had it. */
  boolean drive;
+ private final Door door=new Door(){
+    public void set(Object[] b)throws Exception{OwnSettings.this.set((String)b[0],(Class<?>)b[1],b[2]);}
+    public Object get(String name)throws Exception{return OwnSettings.this.get(name);}
+    public void told(String s){log.mark(s);}
+ };
  /** What does not go back stays written down for the next start. */
  private void others(){
-    ArrayList<Object[]> left=back(back,new Door(){
-       public void set(Object[] b)throws Exception{OwnSettings.this.set((String)b[0],(Class<?>)b[1],b[2]);}
-       public Object get(String name)throws Exception{return OwnSettings.this.get(name);}
-       public void told(String s){log.mark(s);}
-    });
+    ArrayList<Object[]> left=back(back,door);
     back.clear();back.addAll(left);drive=!left.isEmpty();note();
  }
  private void colours(){

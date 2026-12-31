@@ -99,6 +99,7 @@ final class Solo implements Order {
  }
 
  // Closing.
+ public Thread[] threads(){return new Thread[]{saver};}
  public void rescue(){
     if(saver!=null)try{saver.join();}catch(InterruptedException e){Thread.currentThread().interrupt();}
     boolean kept=stay>0;
