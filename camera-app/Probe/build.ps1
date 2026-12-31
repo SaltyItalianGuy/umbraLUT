@@ -23,7 +23,8 @@ foreach($r in @('"A7PROBE"','"UPROBE"'),@('A7PROBE/','UPROBE/'),@('APP%04d.TXT',
 
 $java=@(Get-ChildItem "$app/app","$app/engine",'../CameraView/src' -Filter *.java | Where-Object {$_.Name -ne 'Trace.java' -and !($Simulation -and $_.Name -eq 'SonyMap.java')} | ForEach-Object FullName)
 $java+=@(Get-ChildItem app,src,"$dir/gen" -Recurse -Filter *.java -ErrorAction SilentlyContinue | ForEach-Object FullName)
-if($Simulation){$java+=@(Get-ChildItem "$app/mock",sim -Recurse -Filter *.java | ForEach-Object FullName)}
+# sim/ has a ScalarProperties of its own, which can pretend to be another camera.
+if($Simulation){$java+=@(Get-ChildItem "$app/mock",sim -Recurse -Filter *.java | Where-Object {!($_.Name -eq 'ScalarProperties.java' -and $_.FullName -match '[\\/]mock[\\/]')} | ForEach-Object FullName)}
 & javac -encoding ASCII -source 7 -target 7 -Xlint:-options -bootclasspath $api -d "$dir/classes" @java
 Confirm-Tool
 & javac -encoding ASCII -Xlint:-options -cp "$dir/classes;$api" -d "$dir/host" @(Get-ChildItem host -Filter *.java | ForEach-Object FullName)
