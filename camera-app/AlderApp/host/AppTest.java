@@ -54,6 +54,41 @@ public class AppTest {
     check(m.get("PLAIN.ALT").noRaw.contains("NO RAW TABLES")&&m.get("LATER.ALT").noRaw.contains("OLDER VERSION"),"RAW tables that do not fit");
     check(g.live(null)!=null&&m.get("PLAIN.ALT").live(null)==null,"look for the live view");
  }
+ private static int le2(byte[] b,int p){return b[p]&255|(b[p+1]&255)<<8;}
+ private static int le(byte[] b,int p){return le2(b,p)|le2(b,p+2)<<16;}
+ private static void put(byte[] b,int p,int v,int n){for(int i=0;i<n;i++)b[p+i]=(byte)(v>>>8*i);}
+ private static byte[] cipher(byte[] s,int k){byte[] r=s.clone();for(;k>0;k--)for(int i=0;i<r.length;i++){int v=r[i]&255;if(v<249)r[i]=(byte)(v*v*v%249);}return r;}
+ private static int tag(byte[] b,int d,int key){for(int i=0;i<le2(b,d);i++)if(le2(b,d+2+12*i)==key)return d+10+12*i;throw new AssertionError("no tag "+key);}
+ private static int exif(byte[] b){return le(b,tag(b,le(b,4),0x8769));}
+ private static int maker(byte[] b){int m=le(b,tag(b,exif(b),0x927c));return b[m]=='S'?m+12:m;}
+ /** A JPEG of 624 x 416 as RAW-LUT saves it. The pattern's own tag lists stand in for Sony's. */
+ private static byte[] small(byte[] front,byte[] notes,int layers,int preview){
+    final int T=65000;byte[] x=Arrays.copyOf(front,T),o=new byte[12+T+32+preview];int e=exif(x),m=maker(x);
+    put(x,tag(x,e,0xa002),624,4);put(x,tag(x,e,0xa003),416,4);int s=le(x,tag(x,m,0xb02b));put(x,s,416,4);put(x,s+4,624,4);
+    System.arraycopy(cipher(notes,layers),0,x,le(x,tag(x,m,0x9408)),notes.length);
+    // The pattern has no preview among Sony's notes, so another entry becomes one.
+    int p=tag(x,m,0xa100);put(x,p-8,0x2001,2);put(x,p-4,preview+32,4);put(x,p,T,4);
+    byte[] h={-1,-40,-1,-31,(byte)((T+8)>>8),(byte)(T+8),'E','x','i','f'};System.arraycopy(h,0,o,0,h.length);System.arraycopy(x,0,o,12,T);
+    for(int i=0;i<preview;i++)o[12+T+32+i]=(byte)(i*31+7);o[12+T+32]=0;o[12+T+33]=(byte)0xd8;return o;
+ }
+ /** The front of a RAW for many saves in a row, and with a preview that fits and one that does not. */
+ static void fronts(File root)throws Exception{
+    byte[] f=Files.readAllBytes(Paths.get("raw/FRONT.BIN")),keep=f.clone();int w=tag(f,maker(f),0x9408),at=le(f,w),e=exif(f),s=le(f,tag(f,maker(f),0xb02b));
+    byte[] notes=new byte[le(f,w-4)];new java.util.Random(3).nextBytes(notes);put(notes,0x2b6,2412,2);put(notes,0x2b8,1024,2);put(notes,0x2ba,1688,2);
+    File j=new File(root,"SMALL.JPG");Header.Room room=new Header.Room();int end=f.length+24337152;
+    for(int k=1;k<=17;k++){
+       Files.write(j.toPath(),small(f,notes,k,200000));Header h;try{h=Header.build(f,j,end,room);}catch(IOException x){throw new AssertionError("save "+k+" "+x.getMessage());}
+       check(Arrays.equals(h.balance,new int[]{2412,1024,1688})&&h.layers==(k-1)%8+1&&Arrays.equals(Arrays.copyOfRange(h.front,at,at+notes.length),cipher(notes,1)),"notes of save "+k);
+       check(le(h.front,tag(f,e,0xa002))==6000&&le(h.front,tag(f,e,0xa003))==4000&&le(h.front,s)==4000&&le(h.front,s+4)==6000,"the RAW has the size of the small JPEG");
+    }
+    int from=tag(f,le(f,4),0x201),place=le(f,from),fits=f.length-place;
+    for(int n:new int[]{fits,fits+1}){
+       Files.write(j.toPath(),small(f,notes,1,n));Header h=Header.build(f,j,end,room);boolean in=n==fits;
+       check(le(h.front,tag(f,le(f,4),0x202))==n&&le(h.front,from)==(in?place:end)&&h.more==(in?0:n)&&(in?h.front[place]:h.tail[0])==-1,"preview of "+n);
+    }
+    check(Arrays.equals(f,keep),"the pattern changed");
+    Files.write(j.toPath(),small(f,new byte[notes.length],1,200000));boolean no=false;try{Header.build(f,j,end,room);}catch(IOException x){no=true;}check(no,"notes without a white balance accepted");
+ }
  public static void main(String[] a)throws Exception{
     String on="/android/system/etc/memmap/libILDCSC_MUSASHI8Gb24m_PictureEffectPlus_00_02.so",dl=new File("../CalProbe/lib/armeabi").getAbsolutePath();
     check(Modes.layout(on,dl).endsWith(Modes.LAYOUT),"layout");
@@ -79,6 +114,7 @@ public class AppTest {
     c.advance("101TESTS/_DSC0003.JPG");check(c.verify(16,16)==null&&c.raw("101TESTS/_DSC0003.JPG")==null,"nothing left");
     Shooter.Plan one=new Shooter.Plan(),two=one.copy();two.lut=true;check(one.same(two),"RAW-LUT counts only with RAW");
     one.raw=two.raw=true;check(!one.same(two)&&About.of(one)==About.BOTH&&About.of(two)==About.LUT,"plan with RAW");
+    fronts(root);
     looks(root);
     samples(root);
     System.out.println("PASS layout, looks, samples, photos on the card");
