@@ -13,7 +13,7 @@
 #define WIDEST 12288
 HIDDEN void bench_pattern(void);
 // The app's rows_loop, with its clock calls. to may be d.
-HIDDEN void bench_today(uint8_t *d,int stride,uint8_t *to,int tostride,int width,int rows,const uint32_t *map,int row,int kind,int64_t *ns);
+HIDDEN void bench_today(uint8_t *d,int stride,uint8_t *to,int tostride,int width,int rows,const uint32_t *map,int row,int kind,int todo,int way,int64_t *ns);
 // Columns of chunk bytes, all rows of one before the next. chunk>=width: whole rows.
 HIDDEN void bench_look(const uint8_t *d,int stride,uint8_t *to,int tostride,int width,int rows,const uint32_t *map,int row,int kind,int how,int chunk);
 // Copies in pieces: reading walks through s and always fills the same piece at d, writing the other way round. n: a multiple of 128.

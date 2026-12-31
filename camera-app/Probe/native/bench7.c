@@ -32,10 +32,12 @@ ALWAYS const uint32_t *place(uint32_t w,uint32_t t,const uint32_t *map,const uin
 ALWAYS void ask(const uint32_t *m,uint32_t i){
  uint32_t a=(i>>9)&0x7f,b=i>>25;__builtin_prefetch(m+a);if((a^b)>>3)__builtin_prefetch(m+b);
 }
-ALWAYS uint32_t change(uint32_t w,uint32_t d){return addsat(w^0x80808080u,~d)^0x80808080u;}
 ALWAYS void two(uint32_t *o,uint32_t w,const uint32_t *m,uint32_t i,uint32_t v,const uint32_t *n,uint32_t j,uint32_t A,uint32_t B,int how){
  uint32_t a=m[(i>>9)&0x7f],b=m[i>>25],c=n[(j>>9)&0x7f],d=n[j>>25];
- if(how&SHORT){mix_two(&a,b,&c,d,A,B);o[0]=change(w,a);o[1]=change(v,c);}
+ if(how&SHORT){
+  uint32_t h=0x80808080u;__asm__("":"+r"(h));                         // else the compiler makes this number again for every use
+  mix_two(&a,b,&c,d,A,B);o[0]=addsat(w^h,~a)^h;o[1]=addsat(v^h,~c)^h;
+ }
  else{o[0]=blend(w,a,b,A);o[1]=blend(v,c,d,B);}
 }
 ALWAYS void two_now(uint32_t *o,const uint32_t *t,const uint32_t *map,const uint32_t *x,uint32_t A,uint32_t B,int how){
@@ -57,8 +59,8 @@ typedef void (*Row)(uint32_t *p,int k,int words,const uint32_t *map,const uint32
 #define TRY(n) __attribute__((noinline)) static void row_##n(uint32_t *p,int k,int words,const uint32_t *map,const uint32_t *t,int row){try_row(p,k,words,map,t,row,n);}
 TRY(0) TRY(1) TRY(2) TRY(3) TRY(4) TRY(5) TRY(6) TRY(7) TRY(8) TRY(9) TRY(10) TRY(11) TRY(12) TRY(13) TRY(14) TRY(15)
 static const Row ROWS[16]={row_0,row_1,row_2,row_3,row_4,row_5,row_6,row_7,row_8,row_9,row_10,row_11,row_12,row_13,row_14,row_15};
-HIDDEN void bench_today(uint8_t *d,int stride,uint8_t *to,int tostride,int width,int rows,const uint32_t *map,int row,int kind,int64_t *ns){
- rows_loop(d,stride,to,tostride,width,rows,map,row,kind,7,2,ns);
+HIDDEN void bench_today(uint8_t *d,int stride,uint8_t *to,int tostride,int width,int rows,const uint32_t *map,int row,int kind,int todo,int way,int64_t *ns){
+ rows_loop(d,stride,to,tostride,width,rows,map,row,kind,todo,way,ns);
 }
 HIDDEN void bench_look(const uint8_t *d,int stride,uint8_t *to,int tostride,int width,int rows,const uint32_t *map,int row,int kind,int how,int chunk){
  uint8_t space[WIDEST+64],*x=(uint8_t*)(((uintptr_t)space+63)&~(uintptr_t)63);uint32_t made[PATTERN];Row f=ROWS[how&15];

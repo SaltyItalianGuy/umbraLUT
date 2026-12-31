@@ -140,7 +140,7 @@ CALL(jint,check)(JNIEnv *e,jclass t,jlong table,jint tablesize,jlong tiled,jint 
   for(int i=0;i<n;i+=4)*(uint32_t*)(src+i)=wild(&s);
   memset(a,0xa5,n);memset(b,0xa5,n);
   for(int y=0;y<8;y++){memcpy(a+y*line,src+y*line,width);look_row((uint32_t*)(a+y*line),width>>2,m,row+y,15);}      // plain code, as Direct.fast compares with
-  if(!how&&chunk>=width)bench_today(src,line,b,line,width,8,m,row,15,ns);else bench_look(src,line,b,line,width,8,q,row,15,how,chunk);
+  if(!how&&chunk>=width)bench_today(src,line,b,line,width,8,m,row,15,7,2,ns);else bench_look(src,line,b,line,width,8,q,row,15,how,chunk);
   if(memcmp(a,b,n))r=DIFFERENT;                                              // also when a gap between rows was written
   bench_look(src,line,src,line,width,8,q,row,15,how,chunk);
   for(int y=0;y<8;y++)if(memcmp(a+y*line,src+y*line,width))r=DIFFERENT;
@@ -162,7 +162,7 @@ CALL(jlong,look)(JNIEnv *e,jclass t,jlong from,jint fromsize,jint at,jint stride
  if(passed[how][(chunk?chunk:WIDEST)/8]!=1)return UNCHECKED;
  const uint32_t *m=(const uint32_t*)AT(table);int64_t ns[3]={0,0,0},a=nano();
  if(chunk)bench_look(AT(from)+at,stride,AT(to)+out,outstride,width,rows,m,row,15,how,chunk);
- else bench_today(AT(from)+at,stride,AT(to)+out,outstride,width,rows,m,row,15,ns);
+ else bench_today(AT(from)+at,stride,AT(to)+out,outstride,width,rows,m,row,15,7,2,ns);
  return nano()-a;
 }
 // ---- N9 ----
