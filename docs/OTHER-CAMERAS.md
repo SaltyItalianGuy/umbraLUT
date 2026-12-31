@@ -2,10 +2,10 @@
 
 **umbraLUT has only ever run on the original Sony a7 (ILCE-7).** Nothing on this page was tried on another camera. It says what would have to change, and in which order to try it.
 
-If you only want LUTs on another Sony camera, look at [Sony LUT Camera](https://github.com/EnglandLobster/sony-lut-camera) first. Its authors list 24 models that work. It is under the GPL too, and its notes about the models are the best place to start for a port.
+You may find useful information for a port to another camera in [Sony LUT Camera](https://github.com/EnglandLobster/sony-lut-camera). Check out their application too! and they support pretty much all PlayMemories sony cameras. I created umbraLUT because their application makes you wait for images to be developed before taking a new one, and I'm impatient.
 
 > [!CAUTION]
-> Don't remove the model check and install the app on another camera. It works directly with memory of the image chip, at sizes that only fit the a7.
+> Don't remove the model check and install the app on another camera without modifying the way the application works first! It works directly with memory of the image chip, at sizes that only fit the a7.
 
 ## Which cameras come into question
 
