@@ -242,7 +242,8 @@ final class Five implements Order {
           for(Photo o:all)if(o!=p&&(o.at==0||o.at==1)){pieces.shift(o.at,Pieces.UPPER);o.at=Pieces.UPPER;if(raw!=null)raw.at(o.n,o.at);}
           pieces.dropRoom();
        }
-       boolean end=p==all.get(all.size()-1);
+       // Not by its place in the list: a save that ends right now takes its photo out of there.
+       boolean end=p.n==s.shots;
        image=both(last,keep,end);if(keep>=0)raw.only(p.n,keep);current=p;own=end;only=null;
        // Nothing else waits. Sony's place can go back now, so the next press has nothing to do first.
        if(end){last=null;inside=null;reopen();}
